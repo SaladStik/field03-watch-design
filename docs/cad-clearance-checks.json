@@ -1,0 +1,51 @@
+{
+  "case_mm": [
+    78,
+    50,
+    18
+  ],
+  "cross_component_collisions": [],
+  "soft_retention_contacts": [
+    {
+      "one": "01 | FIELD03 WIDE / midcase",
+      "two": "21 | Buzzer retention pads - removable soft adhesive",
+      "volume_mm3": 0.10099994391847696,
+      "bounds_mm": [
+        [
+          -9.6,
+          -8.91,
+          10.0
+        ],
+        [
+          -7.6,
+          -8.796873982084584,
+          11.200000000000001
+        ]
+      ]
+    },
+    {
+      "one": "01 | FIELD03 WIDE / midcase",
+      "two": "21 | Buzzer retention pads - removable soft adhesive",
+      "volume_mm3": 0.10099994391847907,
+      "bounds_mm": [
+        [
+          -9.6,
+          0.7968739820845827,
+          10.0
+        ],
+        [
+          -7.6,
+          0.9100000000000004,
+          11.200000000000001
+        ]
+      ]
+    }
+  ],
+  "battery_connector_allocation_conflicts": [],
+  "RF_allocation_conflicts": [],
+  "feature_errors": [],
+  "battery_connector_actual_fit_verified": false,
+  "electrical_operation_verified": false,
+  "saved": false,
+  "limits": "Sense components use standard package references and insulation allowance. Actual solder joints, wiring, mating connector and measured operation still need a physical prototype."
+}

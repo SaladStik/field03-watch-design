@@ -1,0 +1,212 @@
+FIELD / 03 — BATTERY CHECKING AND USB CHARGING
+28 October 2026
+
+Keep the XIAO ESP32-S3's built-in USB charger and add a dedicated battery-voltage
+input using two resistors and one capacitor. No separate charger, fuel-gauge
+board or custom PCB is added. This is a proposed wiring/firmware revision, not
+hardware that has been assembled or tested.
+
+ONE SIGNAL MOVES; THE BUTTON CIRCUIT STAYS THE SAME
+
+Move TFT CS from D3 / GPIO4 to the underside MTMS pad / GPIO42. Retain the existing
+10 kohm pull-up from TFT CS to 3V3. Set GPIO42 high before starting any SPI
+transaction. Completely disconnect TFT CS from D3; D3 becomes battery sensing
+only. Update the display driver's CS assignment to GPIO42.
+
+GPIO4 is ADC1_CH3. The four-button ladder stays on GPIO1 / ADC1_CH0 with its
+original 10 kohm pull-up to 3V3 and original switched resistors. Its voltage
+levels, debounce and simultaneous-press handling are unchanged. There is no
+shared battery/button node and no button-reading interruption for battery sensing.
+GPIO41 remains the buzzer signal. Sources [1], [4].
+
+UPDATED SIGNAL MAP
+
+XIAO connection      ESP32 pin   Connection
+D0                  GPIO1       Four-button ADC ladder; unchanged
+D1                  GPIO2       IR receiver carrier OUT; unchanged
+D2                  GPIO3       IR transistor drive; unchanged
+D3                  GPIO4       NEW: battery divider midpoint, ADC1_CH3
+D4                  GPIO5       microSD CS / DAT3; unchanged
+D5                  GPIO6       TFT DC; unchanged
+D6                  GPIO43      TFT RES; unchanged
+D7                  GPIO44      TFT BLK / brightness; unchanged
+D8                  GPIO7       Shared SPI SCK; unchanged
+D9                  GPIO8       microSD MISO; unchanged
+D10                 GPIO9       Shared SPI MOSI; unchanged
+Underside MTDI       GPIO41      Buzzer driver; unchanged
+Underside MTMS       GPIO42      MOVED: TFT CS, with 10 kohm pull-up to 3V3
+Underside MTCK       GPIO39      Unassigned; available for a future interface
+Underside MTDO       GPIO40      Unassigned; available for a future interface
+
+Keep native USB programming/debugging. GPIO39–42 can be used for other functions
+with the default USB Serial/JTAG configuration; do not use an external four-wire
+JTAG debugger on these pads at the same time. No eFuse changes are proposed.
+The existing GPIO3 pull-down is compatible with default JTAG eFuse settings.
+Check a previously configured board's state before relying on this. Source [5].
+
+BATTERY DIVIDER — EXACT PROPOSED CONNECTIONS
+
+  Protected pack positive / XIAO BAT+
+                  |
+             100 kohm, 1%  (upper resistor)
+                  |
+                  +---------------- D3 / GPIO4 / ADC1_CH3
+                  |
+                  +--- 100 nF ceramic --- GND
+                  |
+             100 kohm, 1%  (lower resistor)
+                  |
+  Protected pack negative / XIAO GND
+
+Use the existing protected battery-pack output, not the raw cell tabs or any
+connection ahead of its protection circuit. BAT+ is not USB 5V, the regulator
+input VIN or the regulated 3V3 rail. The capacitor goes from the divider midpoint
+to common ground, close to the ADC connection. Use insulated joints and strain
+relief; keep the sense wire away from the IR/buzzer current loops.
+
+With equal resistor values, the ADC sees half the pack voltage: nominally
+1.50–2.10 V for a 3.00–4.20 V pack. The calculation is:
+
+  Vbattery = Vadc x (Rupper + Rlower) / Rlower
+           = 2 x Vadc, using nominal equal resistor values.
+
+The divider draws approximately 15–21 microamps over that battery range. Its
+nominal source resistance is 50 kohm; with 100 nF, the RC time constant is 5 ms.
+Allow at least 50 ms after power stabilizes before accepting the first reading.
+These are calculated circuit values, not measured results. Resistor tolerance,
+ADC error, noise and wiring still affect accuracy.
+
+FIRMWARE AND DISPLAY
+
+Configure GPIO4 as an ADC input with internal pull-up/pull-down disabled. Select
+an ADC attenuation range covering at least 2.1 V, with margin; do not assume a
+raw ADC count is a calibrated voltage. Use the ESP32-S3 calibration facility
+for the chosen attenuation and convert readings to millivolts. No calibration
+eFuse programming is needed. Sources [4], [6].
+
+Take multiple samples, reject invalid results and filter the battery reading
+before updating the display. A slow update, such as once per second, is enough.
+Coordinate ADC1 access with the existing button reader and avoid concurrent
+access to a calibration handle. Validate channel switching and noise while the
+rest of the watch runs. Preserve button responsiveness.
+
+Compare the displayed voltage against a multimeter at several pack voltages,
+then correct the measured divider ratio/gain as needed. The 100 nF filter and
+multisampling follow Espressif's noise-reduction guidance, but do not remove the
+need for calibration. Source [6].
+
+Show battery voltage and, if desired, an explicitly approximate percentage or
+battery bars. Use a LiPo discharge lookup calibrated to this cell and normal
+watch load; do not claim that voltage maps linearly to remaining capacity.
+Charging, load spikes, temperature and rest time affect voltage. Round the
+estimate sensibly and smooth it; it is not a precision fuel-gauge measurement.
+Do not mark charging complete solely because a voltage or percentage threshold
+is reached.
+
+Firmware may warn after sustained low readings, with hysteresis to prevent
+flicker. Choose warning thresholds during discharge tests with the real pack.
+This circuit does not add a battery disconnect or guarantee an automatic
+low-voltage cutoff. The pack's existing protection remains the last hardware
+protection layer.
+
+USB CHARGING ALREADY ON THE XIAO
+
+The reviewed schematic specifies U4 SGM40567-4.2, F grounded, R10 = 220 kohm and
+approximately 110 mA charging. The wiki still lists 50 mA; confirm the purchased
+board's revision/current rather than promising either value. Do not modify the
+onboard charger. Sources [1], [2], [3].
+
+VBUS feeds regulator VIN through D2; Q1 connects VBAT to VIN with its gate
+controlled by VBUS. My circuit interpretation: normal USB power supplies the
+regulated watch load while U4 charges the pack. Keep the existing load supplies
+and use only the onboard charger. Source [2].
+
+Adafruit 1578 is a protected 500 mAh, single-cell LiPo. Adafruit specifies an
+appropriate constant-current/constant-voltage charger at 500 mA or less and notes
+that the battery has no thermistor. The documented XIAO current settings are
+below that limit; verify actual polarity, charge voltage, current and temperature
+in the prototype. Keep the SE3's separate battery/charger electrically separate.
+Source [7].
+
+CHARGE INDICATION
+
+Keep the XIAO's existing red charging LED visible through the cover. The charger
+datasheet describes pulsed indication during charging, steady indication briefly
+after completion, then high impedance/off. Observe the actual board's behavior.
+An unlit LED alone can also mean absent USB or another condition; it is not a
+standalone proof of a full battery. Source [3].
+
+The divider measures voltage only. No additional USB-presence or charger-status
+GPIO circuit is included, so do not display a definitive on-screen charging icon
+from voltage alone. Do not connect the charger LED/status node directly to a
+3.3 V GPIO: that LED circuit is referenced to USB VBUS.
+
+POWER-OFF AND RESET BOUNDARY
+
+The regulator EN is tied to VIN; ESP32 EN/CHIP_PU is a separate reset net. Thus
+normal MCU reset/display-off standby leaves 3V3 powered when the pack is connected
+and sufficiently charged. Source [2].
+
+That is the operating assumption for this passive divider. It is not power-off
+isolation: if BAT+ remains live while 3V3 is actually removed, voltage can reach
+an unpowered MCU input through the divider and its protection paths. The 100 kohm
+upper resistor limits current, but is not proof that such injection is permitted.
+Do not add a 3V3-only power switch while leaving this divider connected to BAT+.
+Any future hard-off architecture requires reviewing/gating the sense connection.
+
+Check power-up/down ramps, brownout and USB/battery transitions on the real unit.
+The cell protection can disconnect the battery output; sense only that protected
+output. No startup, shutdown or fault immunity has been established by CAD.
+
+ASSEMBLY, COST AND VALIDATION
+
+The added components are two 100 kohm 1% resistors and one 100 nF capacitor,
+plus short insulated wire. Reserve space for their joints and insulation within
+the existing wiring area. A planning allowance under CAD $1 for these small parts
+is reasonable when sourced with other components; this is not a supplier quote.
+Shipping/tax and the complete $120 budget remain unconfirmed. No purchases made.
+
+Before treating this as a finished feature:
+1. Verify the purchased XIAO revision and battery polarity; inspect every joint.
+2. Confirm TFT CS is only on GPIO42 and the display still shares SPI with SD.
+3. Confirm the four original button voltages and navigation still work normally.
+4. Compare calibrated battery readings with a meter across the working range,
+   both at rest and during BLE/Wi-Fi, display, SD, IR and buzzer operation.
+5. Check startup, reset, brownout, native USB upload, cable insertion/removal and
+   battery connection/disconnection. Confirm reliable boot and plausible readings.
+6. Measure charge current, charge voltage and thermal behavior with the watch
+   operating and in standby. Check regulator and USB-source headroom.
+7. Test the low-battery warning and estimated display over a real discharge cycle.
+   Measure runtime; do not derive an assurance from nominal cell capacity alone.
+
+PRIMARY SOURCES
+
+[1] Seeed XIAO ESP32-S3 overview, pin mapping and battery instructions:
+https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/
+
+[2] Official schematic currently linked by Seeed; electrical sheet 4:
+https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32S3/new-res/202003751_XIAO%20ESP32S3_v1.4_SCH_260226.pdf.pdf
+The link filename and sheet revision differ; identify the purchased hardware
+before applying its component values as a guaranteed match.
+
+[3] SGMICRO SGM40567 charger datasheet:
+https://www.sg-micro.com/rect/assets/e95e555a-a8a2-4761-b86a-6554dff2d8ed/SGM40567.pdf
+
+[4] Espressif ESP32-S3 datasheet: ADC1_CH3 on GPIO4, pin voltage conditions,
+ADC calibration results and power domains:
+https://documentation.espressif.com/esp32-s3_datasheet_en.pdf
+
+[5] Espressif: JTAG pads available for GPIO with USB Serial/JTAG:
+https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32s3/api-guides/jtag-debugging/tips-and-quirks.html#can-jtag-pins-be-used-for-other-purposes
+
+[6] Espressif ADC calibration, noise reduction and oneshot driver:
+https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/adc/adc_calibration.html
+https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/adc/adc_oneshot.html
+
+[7] Adafruit 1578 battery specifications:
+https://www.adafruit.com/product/1578
+
+This addendum supersedes the D3/TFT-CS entry in FIELD02-wiring-and-budget.txt and
+the unchanged-edge-map statement in FIELD03-buzzer-wiring.txt for this revision.
+The buzzer circuit and other modules remain as previously proposed. Previous
+artifacts were not edited. No hardware testing has yet been performed.

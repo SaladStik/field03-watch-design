@@ -1,0 +1,153 @@
+CURRENT REVISION NOTE: The later battery-and-charging.txt signal map supersedes the original edge-GPIO statement below. TFT CS is now GPIO42 and D3/GPIO4 senses battery voltage. Buzzer GPIO41 is unchanged.
+
+FIELD / 03 — BUZZER ADDENDUM
+28 October 2026
+
+Adds an audible alarm to the wider watch using a purchased active buzzer and a
+small hand-wired driver. The existing eleven edge-GPIO assignments remain
+unchanged, including display reset, backlight brightness, microSD, buttons and IR.
+No custom PCB is required. This is a proposed circuit and CAD accommodation;
+no electrical, acoustic or physical fit testing has been performed.
+
+SELECTED BUZZER
+
+VCC MI-TH09-0328-RK, a self-driven magnetic indicator with a continuous tone.
+Manufacturer specifications: 3 V rated, 2–5 V operating range, maximum 30 mA at
+the rated 3 V, and approximately 2.8 kHz tone. Nominal body is 9 mm diameter by
+4.3 mm high; the dimensional drawing gives +/-0.2 mm on those body dimensions.
+The sound exits the top. Confirm polarity against the purchased part and drawing.
+Source [1], product drawing on page 14.
+
+The proposed supply is the XIAO's regulated 3.3 V rail through the driver below.
+This voltage is within the buzzer's operating range, but the 30 mA maximum is
+specified at 3 V: it is NOT a guaranteed maximum at 3.3 V. Measure actual branch
+current, including startup, before completing the power and runtime budget.
+
+GPIO ALLOCATION
+
+Use GPIO41 at the XIAO's underside MTDI solder pad for BUZZER_EN. All eleven
+castellated edge GPIOs are occupied, but they are not the board's only accessible
+GPIO connections. Seeed identifies MTDI as GPIO41; its bottom-view reference
+shows this separate round solder pad. Source [2].
+
+This assumes the standard XIAO ESP32-S3 without a Sense microphone expansion.
+That expansion would share GPIO41. Keep native USB programming/debugging;
+Espressif permits GPIO39–42 to serve other functions when USB Serial/JTAG is
+used. Do not also use those pins for an external four-wire JTAG debugger.
+Source [3].
+
+With default eFuse settings, USB JTAG is selected and GPIO3 is ignored for JTAG
+selection. The existing IR-driver pull-down on GPIO3 therefore does not select
+external JTAG on a default board. Verify the existing eFuse state if the board's
+history is unknown: a previously programmed STRAP_JTAG_SEL changes that rule.
+No eFuse changes are proposed. Source [4], section 3.4.
+
+PROPOSED DRIVER — LOW-SIDE NPN SWITCH
+
+  XIAO 3V3 -------------------------- buzzer positive (+)
+  buzzer negative (-) ---------------- NPN collector
+  NPN emitter ----------------------- XIAO GND
+  underside MTDI / GPIO41 -- 680 ohm -- NPN base
+  NPN base ------------ 4.7 kohm ----- NPN emitter / GND
+
+Use a suitable 2N3904 or PN2222A-family NPN after checking the exact manufacturer's
+part number, package, lead order and ratings. The reference onsemi 2N3904 is
+documented in [5]; do not infer another transistor's pin order from its shape.
+The GPIO controls the transistor only; do not power the buzzer directly from it.
+
+Add a 1N4148 diode across the buzzer: cathode/banded end to buzzer positive/3V3,
+anode to buzzer negative/collector. It is reverse-biased during normal operation
+and provides a clamp path for turn-off transients. Confirm the purchased diode's
+ratings and band marking; [6] is a manufacturer reference. This external clamp
+does not establish the internal oscillator's transient behavior without testing.
+
+Place 100 nF ceramic and approximately 10 uF decoupling between 3V3 and GND close
+to this branch. Observe polarity if the 10 uF capacitor is polarized. Keep the
+buzzer current loop short and away from the IR receiver and button ADC wiring.
+Use insulated joints, common XIAO ground and mechanical strain relief. Do not
+connect this circuit to the SE3's separate battery or charging system.
+
+At an assumed 3.3 V GPIO high and 0.7–0.95 V base-emitter drop, 680 ohm supplies
+about 3.5–3.8 mA before the pull-down load. The 4.7 kohm pull-down takes about
+0.15–0.20 mA, leaving roughly 3.3–3.7 mA of base drive. This is a sensible starting
+point for a load around 30 mA; it is not a saturation guarantee at an unmeasured
+3.3 V buzzer current. Verify collector-emitter voltage and temperature under load.
+
+The 4.7 kohm base-emitter pull-down suppresses input-mode weak pull-ups and keeps an otherwise floating
+base low. It cannot guarantee silence if boot firmware actively drives the pin.
+Check power-up, reset, download mode and USB upload for unintended sound.
+
+FIRMWARE BEHAVIOR
+
+Set the output latch low before configuring GPIO41 as an output. High enables
+the tone; low disables it. This active buzzer contains its own oscillator, so
+the application gates DC on/off for alarm patterns rather than generating the
+audio carrier. Use nonblocking timers so display, SD, BLE and IR keep running.
+Provide an alarm timeout and button acknowledgement. C/C++ owns the hardware
+output; the MIPS bridge may request an alert if the application requires it.
+
+Before sleep, restart or peripheral reconfiguration, command the buzzer off.
+The existing display-off standby policy and SE3 wake limitations still apply.
+
+CAD ACCOMMODATION
+
+Current buzzer body centre: X = -8.6 mm, Y = -4.0 mm.
+Body vertical extent: Z = 9.8 to 14.1 mm, using nominal 4.3 mm height.
+Printed cradle bore: 9.8 mm diameter.
+Front grille: three holes, each 1.3 mm diameter.
+
+The CAD models leads trimmed to 2 mm below the body; check soldering and routing
+before trimming, and recheck clearance if retaining longer leads. The driver/wiring allowance is a hidden
+12 x 5 x 5.5 mm volume: X = -30..-18, Y = -1..4, Z = 8.3..13.8 mm.
+This is reserved space, not proof that every discrete part, solder joint and
+wire bend fits. Verify package orientation and insulation inside that volume.
+
+The underside GPIO41 wire needs solder-joint clearance beneath the XIAO.
+Protect it from the battery and other conductors. Trial-fit the printed cradle
+and retention foam/tape with the real buzzer; do not cover its sound port or
+stress its leads. Print tolerances, sound transmission through the grille and
+retention strength remain to be checked. The openings do not provide waterproofing.
+
+BUDGET AND BENCH CHECKS
+
+Allow approximately CAD $3–4 for the buzzer, plus the small driver components.
+This is an indicative allowance, not a checkout quote; shipping and tax are extra.
+The complete $120 build remains unconfirmed. This addition also increases the
+existing parts total; it does not replace any existing component.
+
+1. Verify the purchased buzzer polarity, transistor lead order and diode direction.
+2. Check resistance/continuity and insulation before connecting the battery.
+3. Test on a current-limited supply; measure branch current and transistor voltage.
+4. Test power-up, reset, bootloader, native USB upload and normal buzzer on/off.
+5. Run BLE/Wi-Fi, display, SD writing, IR and buzzer together; check 3.3 V stability
+   and regulator headroom. Include measured buzzer and base current in the budget.
+6. Check alarm timing, acknowledgement, sound level, retention and wire clearance
+   in the trial enclosure. Measure runtime rather than estimating it from CAD.
+
+PRIMARY SOURCES
+
+[1] VCC MI series manufacturer datasheet, MI-TH09-0328-RK on page 14:
+https://vcc.co/wp-content/uploads/products/sound-devices/mi/datasheet/Magnetic-Indicators-.pdf
+Manufacturer product page:
+https://vcc.co/products/mag-indicator-th-9mm-3v-2-8khz-rd/
+
+[2] Seeed XIAO ESP32-S3 hardware overview and pin mapping:
+https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/
+Manufacturer underside pinout:
+https://files.seeedstudio.com/wiki/SeeedStudio-XIAO-ESP32S3/img/XIAO_ESP32-S3_back_pinout.png
+
+[3] Espressif: using JTAG pins for other purposes with USB Serial/JTAG:
+https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32s3/api-guides/jtag-debugging/tips-and-quirks.html#can-jtag-pins-be-used-for-other-purposes
+
+[4] Espressif ESP32-S3 datasheet, JTAG source/eFuse control:
+https://documentation.espressif.com/esp32-s3_datasheet_en.pdf
+
+[5] onsemi 2N3904 manufacturer datasheet:
+https://www.onsemi.com/download/data-sheet/pdf/2n3904-d.pdf
+
+[6] Nexperia/NXP 1N4148 manufacturer datasheet:
+https://assets.nexperia.com/documents/data-sheet/1N4148_1N4448.pdf
+
+This addendum does not validate the rest of the watch's electronics or add the
+proposal's other missing modules. Refer to FIELD03-wide-design-notes.txt and
+FIELD02-wiring-and-budget.txt for the existing assembly and unresolved checks.
