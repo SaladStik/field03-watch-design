@@ -4,7 +4,7 @@ A wider, lower watch concept with a **78 × 50 × 18 mm rigid case** and a **22 
 
 ## Proposal and build notes
 
-[Read the updated project proposal (PDF)](docs/MIPS_Flipper_Smartwatch_Proposal_Updated.pdf) for the current hardware, MIPS/C++ architecture, pin map and implementation plan. The planned Chameleon Ultra SE3 remains unverified for fit and BLE integration.
+[Read the class project proposal (PDF)](docs/MIPS_Flipper_Smartwatch_Proposal_Updated.pdf) by Hayden Davac and Nicholas Irvine. It follows the CPSC 3615 sample structure: objective, motivation, goals, key concepts, implementation approach, assessment focus, deliverables, timeline, and conclusion, illustrated with the current CAD renders. The planned Chameleon Ultra SE3 remains unverified for fit and BLE integration.
 
 - [Battery, onboard charging and latest pin map](docs/battery-and-charging.txt)
 - [Buzzer driver and wiring notes](docs/buzzer-wiring.txt)
