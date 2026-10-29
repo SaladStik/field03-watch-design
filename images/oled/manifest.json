@@ -1,0 +1,1614 @@
+{
+  "revision": "White SSD1327 OLED",
+  "images": [
+    {
+      "file": "01-front.png",
+      "title": "Assembled OLED watch",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "02-top.png",
+      "title": "Top view",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "03-back.png",
+      "title": "Rear cover and cloth guides",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "04-usbc.png",
+      "title": "USB-C and power button",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "05-buttons.png",
+      "title": "Up, OK and Down",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "06-microsd.png",
+      "title": "microSD edge",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "07-ir-edge.png",
+      "title": "IR optics edge",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "08-ports.png",
+      "title": "USB and card access",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "17-cloth-wrap.png",
+      "title": "Continuous 22 mm cloth wrap",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "09-internals.png",
+      "title": "Lid removed; installed OLED and electronics",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "10-under-display.png",
+      "title": "OLED removed to inspect internal routing",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions"
+      ]
+    },
+    {
+      "file": "11-driver.png",
+      "title": "Discrete buzzer driver",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions"
+      ]
+    },
+    {
+      "file": "12-sd-circuit.png",
+      "title": "SD wiring and supporting components",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions"
+      ]
+    },
+    {
+      "file": "13-controls.png",
+      "title": "Button mechanisms",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions"
+      ]
+    },
+    {
+      "file": "14-battery.png",
+      "title": "Exact battery pouch and seating",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed"
+      ]
+    },
+    {
+      "file": "15-exploded-front.png",
+      "title": "Exploded front \u2014 installed parts only",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "16-exploded-rear.png",
+      "title": "Exploded rear \u2014 installed parts only",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    },
+    {
+      "file": "18-parts-layout.png",
+      "title": "Full modeled parts inventory",
+      "visible": [
+        "07 | 500 mAh LiPo \u2014 official STEP",
+        "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "01 | FIELD03 WIDE / midcase",
+        "01 | FIELD03 WIDE / removable rear cover",
+        "02 | FIELD03 WIDE / bezel",
+        "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "BUTTON Up \u2014 single printable plunger",
+        "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Up \u2014 bezel-trapped printed insert",
+        "BUTTON OK \u2014 single printable plunger",
+        "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER OK \u2014 bezel-trapped printed insert",
+        "BUTTON Down \u2014 single printable plunger",
+        "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Down \u2014 bezel-trapped printed insert",
+        "BUTTON Power \u2014 single printable plunger",
+        "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "KEEPER Power \u2014 bezel-trapped printed insert",
+        "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "13 | Wide case and display fasteners \u2014 generic",
+        "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "10 | Removable microSD end clip \u2014 two M2 screws",
+        "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "21 | Buzzer retention pads - removable soft adhesive",
+        "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "26 | Battery-sense removable adhesive pad beneath service cover",
+        "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "31 | microSD harness - 0.8 mm wire routes",
+        "29 | OLED M2 screws and insulating washers - dimensional references",
+        "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "33 | OLED CS pullup - insulated 10k hand-wired reference"
+      ]
+    }
+  ],
+  "restore_error_mm": 1.0658141036401503e-14,
+  "visibility": {
+    "document": "FIELD 03 \u2014 WIDE 78 x 50 x 18 \u2014 UNSAVED",
+    "saved": false,
+    "parts": [
+      {
+        "name": "SUPERSEDED | EastRising TFT - manufacturer reference",
+        "visible": false,
+        "excluded": true,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -3.1362999999999963,
+            -21.8767,
+            12.040000023841857
+          ],
+          [
+            29.136300000000006,
+            21.876700000000007,
+            15.97240003619194
+          ]
+        ]
+      },
+      {
+        "name": "07 | 500 mAh LiPo \u2014 official STEP",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -36.51000000000002,
+            -18.010000000000005,
+            1.9000000000000006
+          ],
+          [
+            -7.490000000000001,
+            18.010000000000012,
+            6.67
+          ]
+        ]
+      },
+      {
+        "name": "05B | XIAO ESP32-S3 \u2014 official STEP",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -39.030000050888134,
+            -19.899999955412518,
+            8.490000014901161
+          ],
+          [
+            -16.508018685586414,
+            -2.099999955412497,
+            12.989999542236497
+          ]
+        ]
+      },
+      {
+        "name": "01 | FIELD03 WIDE / midcase",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -39.01,
+            -31.009999999999998,
+            0.9899999999999992
+          ],
+          [
+            39.01,
+            31.009999999999998,
+            16.41
+          ]
+        ]
+      },
+      {
+        "name": "01 | FIELD03 WIDE / removable rear cover",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -38.91,
+            -24.909999999999997,
+            -0.01
+          ],
+          [
+            38.91,
+            24.909999999999997,
+            3.5100000000000002
+          ]
+        ]
+      },
+      {
+        "name": "01 | FIELD03 WIDE / face bezel",
+        "visible": false,
+        "excluded": true,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -38.86000000000001,
+            -24.860000000000003,
+            16.54
+          ],
+          [
+            38.86000000000001,
+            24.860000000000003,
+            18.01
+          ]
+        ]
+      },
+      {
+        "name": "02 | FIELD03 WIDE / bezel",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -38.86000000000001,
+            -24.860000000000007,
+            16.540000000000003
+          ],
+          [
+            38.86000000000001,
+            24.860000000000007,
+            18.01001817922868
+          ]
+        ]
+      },
+      {
+        "name": "03C | Optional clear service cover \u2014 cut from 1 mm sheet",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -35.51,
+            -19.509999999999998,
+            15.440000000000001
+          ],
+          [
+            -9.489999999999998,
+            19.51,
+            16.46
+          ]
+        ]
+      },
+      {
+        "name": "BUTTON Up \u2014 single printable plunger",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            36.34,
+            7.99,
+            9.09
+          ],
+          [
+            40.76,
+            14.009999999999998,
+            12.91
+          ]
+        ]
+      },
+      {
+        "name": "SWITCH Up \u2014 Omron B3F-1000 dimensional approximation",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            30.48000000000001,
+            7.38,
+            7.99
+          ],
+          [
+            36.32,
+            14.619999999999997,
+            14.01
+          ]
+        ]
+      },
+      {
+        "name": "KEEPER Up \u2014 bezel-trapped printed insert",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            31.540000000000006,
+            7.890000000000001,
+            12.190000000000001
+          ],
+          [
+            38.86,
+            14.109999999999998,
+            16.359999999999996
+          ]
+        ]
+      },
+      {
+        "name": "BUTTON OK \u2014 single printable plunger",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            36.34,
+            -4.010000000000002,
+            8.84
+          ],
+          [
+            40.76,
+            4.01,
+            13.159999999999998
+          ]
+        ]
+      },
+      {
+        "name": "SWITCH OK \u2014 Omron B3F-1000 dimensional approximation",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            30.48000000000001,
+            -3.62,
+            7.99
+          ],
+          [
+            36.32,
+            3.62,
+            14.01
+          ]
+        ]
+      },
+      {
+        "name": "KEEPER OK \u2014 bezel-trapped printed insert",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            31.540000000000006,
+            -3.11,
+            12.190000000000001
+          ],
+          [
+            38.86,
+            3.11,
+            16.359999999999996
+          ]
+        ]
+      },
+      {
+        "name": "BUTTON Down \u2014 single printable plunger",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            36.34,
+            -14.009999999999998,
+            9.09
+          ],
+          [
+            40.76,
+            -7.99,
+            12.91
+          ]
+        ]
+      },
+      {
+        "name": "SWITCH Down \u2014 Omron B3F-1000 dimensional approximation",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            30.48000000000001,
+            -14.619999999999997,
+            7.99
+          ],
+          [
+            36.32,
+            -7.38,
+            14.01
+          ]
+        ]
+      },
+      {
+        "name": "KEEPER Down \u2014 bezel-trapped printed insert",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            31.540000000000006,
+            -14.109999999999998,
+            12.190000000000001
+          ],
+          [
+            38.86,
+            -7.890000000000001,
+            16.359999999999996
+          ]
+        ]
+      },
+      {
+        "name": "BUTTON Power \u2014 single printable plunger",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -40.76,
+            11.690000000000001,
+            9.19
+          ],
+          [
+            -36.34,
+            16.71,
+            12.809999999999999
+          ]
+        ]
+      },
+      {
+        "name": "SWITCH Power \u2014 Omron B3F-1000 dimensional approximation",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -36.32,
+            10.580000000000002,
+            7.99
+          ],
+          [
+            -30.48000000000001,
+            17.819999999999997,
+            14.01
+          ]
+        ]
+      },
+      {
+        "name": "KEEPER Power \u2014 bezel-trapped printed insert",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -38.86,
+            11.09,
+            12.190000000000001
+          ],
+          [
+            -31.540000000000006,
+            17.31,
+            16.359999999999996
+          ]
+        ]
+      },
+      {
+        "name": "17 | Continuous cloth wrap \u2014 generic 22 mm nylon",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -6.020000000000005,
+            -110.01999999999998,
+            -1.61
+          ],
+          [
+            16.020000000000007,
+            95.01000000000002,
+            4.77
+          ]
+        ]
+      },
+      {
+        "name": "06 | SE3 ALLOCATION ONLY \u2014 actual fit unverified",
+        "visible": false,
+        "excluded": true,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -2.010000000000001,
+            -22.259999999999998,
+            1.7900000000000003
+          ],
+          [
+            28.009999999999998,
+            22.259999999999998,
+            10.809999999999999
+          ]
+        ]
+      },
+      {
+        "name": "13 | Wide case and display fasteners \u2014 generic",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -36.52,
+            -22.519999999999996,
+            0.07999999999999993
+          ],
+          [
+            36.52,
+            22.519999999999996,
+            17.919999999999995
+          ]
+        ]
+      },
+      {
+        "name": "SUPERSEDED | 03B | Illustrative screen UI \u2014 not firmware or printable geometry",
+        "visible": false,
+        "excluded": true,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -0.8500000000000002,
+            -12.256299999999998,
+            15.945000000000002
+          ],
+          [
+            26.85,
+            15.443699999999998,
+            16.025
+          ]
+        ]
+      },
+      {
+        "name": "19 | Nonabrasive battery pad \u2014 purchased soft material, not printed",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -35.910000000000004,
+            -17.410000000000007,
+            1.5900000000000003
+          ],
+          [
+            -8.089999999999993,
+            17.410000000000007,
+            1.8700000000000003
+          ]
+        ]
+      },
+      {
+        "name": "09 | Pololu 2597 microSD \u2014 official PCB XY, estimated socket",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -28.669999999999995,
+            6.06,
+            8.290000000000001
+          ],
+          [
+            -8.329999999999998,
+            24.719999999999995,
+            11.368
+          ]
+        ]
+      },
+      {
+        "name": "10 | Removable microSD end clip \u2014 two M2 screws",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -32.809999999999995,
+            5.11,
+            8.09
+          ],
+          [
+            -4.19,
+            10.009999999999998,
+            11.559999999999999
+          ]
+        ]
+      },
+      {
+        "name": "11 | microSD clip M2 x 4 screws \u2014 generic dimensional references",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -32.809999999999995,
+            5.880000000000001,
+            7.53
+          ],
+          [
+            -4.1800000000000015,
+            9.719999999999999,
+            12.87
+          ]
+        ]
+      },
+      {
+        "name": "12 | IR optics \u2014 Vishay datasheet dimensional references",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -16.009999999999998,
+            -24.91,
+            7.49
+          ],
+          [
+            -4.079999999999999,
+            -12.880000000000003,
+            14.459999999999999
+          ]
+        ]
+      },
+      {
+        "name": "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -13.11,
+            -8.510000000000002,
+            7.080000000000001
+          ],
+          [
+            -4.09,
+            0.5100000000000005,
+            13.410000000000002
+          ]
+        ]
+      },
+      {
+        "name": "21 | Buzzer retention pads - removable soft adhesive",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -9.62,
+            -8.92,
+            9.280000000000001
+          ],
+          [
+            -7.579999999999999,
+            0.9300000000000008,
+            10.52
+          ]
+        ]
+      },
+      {
+        "name": "22 | Buzzer driver ALLOCATION - discrete hand-wired circuit",
+        "visible": false,
+        "excluded": true,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -30.009999999999998,
+            -1.0100000000000002,
+            8.290000000000001
+          ],
+          [
+            -17.99,
+            4.01,
+            13.81
+          ]
+        ]
+      },
+      {
+        "name": "23 | Buzzer maximum package ALLOCATION - hidden fit check",
+        "visible": false,
+        "excluded": true,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -13.209999999999997,
+            -8.61,
+            9.790000000000001
+          ],
+          [
+            -3.99,
+            0.6099999999999994,
+            14.31
+          ]
+        ]
+      },
+      {
+        "name": "24 | Battery sense - two 100k resistors and 100nF capacitor",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -28.62000000000001,
+            12.37,
+            12.980000000000002
+          ],
+          [
+            -21.38000000000001,
+            15.805,
+            14.04
+          ]
+        ]
+      },
+      {
+        "name": "25 | Battery-sense insulation - clear heat-shrink allowance",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -29.11000000000001,
+            11.690000000000001,
+            12.290000000000003
+          ],
+          [
+            -20.890000000000004,
+            16.31,
+            15.21
+          ]
+        ]
+      },
+      {
+        "name": "26 | Battery-sense removable adhesive pad beneath service cover",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -28.510000000000005,
+            12.09,
+            15.190000000000001
+          ],
+          [
+            -21.49000000000001,
+            15.91,
+            15.41
+          ]
+        ]
+      },
+      {
+        "name": "27 | Battery connector ALLOCATION - mating pair fit pending",
+        "visible": false,
+        "excluded": true,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            30.49,
+            -6.510000000000002,
+            1.9900000000000002
+          ],
+          [
+            36.510000000000005,
+            6.510000000000002,
+            7.010000000000001
+          ]
+        ]
+      },
+      {
+        "name": "SUPERSEDED | 28 | Illustrative battery icon - not live firmware",
+        "visible": false,
+        "excluded": true,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            20.689999999999998,
+            10.440000000000001,
+            15.960000000000003
+          ],
+          [
+            25.77,
+            12.56,
+            16.025
+          ]
+        ]
+      },
+      {
+        "name": "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -8.202965426705935,
+            -21.719680020000062,
+            8.279999375762788
+          ],
+          [
+            28.847499127734064,
+            22.819674680000006,
+            17.020000001760568
+          ]
+        ]
+      },
+      {
+        "name": "31 | microSD harness - 0.8 mm wire routes",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -32.43201900000001,
+            -19.04,
+            9.73
+          ],
+          [
+            -9.189999999999987,
+            23.000000000000007,
+            14.920000000000005
+          ]
+        ]
+      },
+      {
+        "name": "29 | OLED M2 screws and insulating washers - dimensional references",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -7.7832870744400005,
+            -21.319999999999997,
+            11.800000000000004
+          ],
+          [
+            28.44669972556,
+            22.419997199999997,
+            16.74
+          ]
+        ]
+      },
+      {
+        "name": "03B | Monochrome OLED face - illustrative 128 x 128 layout",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -0.31000000000000183,
+            -12.759999999999998,
+            16.995
+          ],
+          [
+            26.31,
+            13.860000000000001,
+            17.075
+          ]
+        ]
+      },
+      {
+        "name": "22A | Buzzer driver \u2014 discrete hand-wired package approximations",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -36.11,
+            -0.9900000000000019,
+            8.339999999999998
+          ],
+          [
+            -16.670000000000005,
+            4.43,
+            14.34
+          ]
+        ]
+      },
+      {
+        "name": "30 | SD pullups and decouplers \u2014 hand-wired package references",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -27.979999999999997,
+            17.53,
+            11.338000000000001
+          ],
+          [
+            -17.120000000000005,
+            22.480000000000004,
+            14.479999999999997
+          ]
+        ]
+      },
+      {
+        "name": "22B | Buzzer driver insulation - open-top PET tape sleeve",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -36.46,
+            -1.1600000000000046,
+            7.99
+          ],
+          [
+            -16.240000000000002,
+            4.660000000000001,
+            13.91
+          ]
+        ]
+      },
+      {
+        "name": "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            -22.272019,
+            -19.959999999999997,
+            9.73
+          ],
+          [
+            19.63670632556,
+            23.0,
+            13.92000000000003
+          ]
+        ]
+      },
+      {
+        "name": "33 | OLED CS pullup - insulated 10k hand-wired reference",
+        "visible": true,
+        "excluded": false,
+        "hidden_physical_items": [],
+        "bounds_mm": [
+          [
+            4.496706325560003,
+            17.73,
+            15.479999339999996
+          ],
+          [
+            19.33670632556,
+            20.32999737999999,
+            16.269999999999996
+          ]
+        ]
+      }
+    ],
+    "hidden_physical_count": 0,
+    "alternate_lid_visible": false
+  },
+  "notes": [
+    "No Fusion document save performed.",
+    "SE3 and battery connector allocations are hidden; no exact fit claimed.",
+    "Wiring shown is only the geometry actually present; unfinished circuits are documented in the build status.",
+    "Exploded views move existing components without scaling them or inventing hidden parts."
+  ]
+}

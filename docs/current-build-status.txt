@@ -1,0 +1,106 @@
+FIELD03 watch — current parts and assembly status
+29 October 2026
+
+The watch is an evolving CAD prototype using purchased modules and hand wiring,
+with no custom PCB. The case target remains 78 x 50 x 18 mm with a cloth strap
+and four controls: Power, Up, OK and Down. It is not ready for a final fitted
+print: electrical testing, complete wire routing and several mechanical details
+remain unfinished.
+
+The current selected electronics are:
+
+- Standard Seeed XIAO ESP32-S3, including its external 2.4 GHz antenna.
+- Waveshare 13992 original 1.5-inch white OLED module, SSD1327, 128 x 128 pixels
+  and 16 gray levels. This replaces the EastRising TFT; it is neither the RGB
+  OLED nor Waveshare Module (B).
+- Pololu 2597 microSD breakout and a microSD card.
+- Adafruit 1578 protected 500 mAh LiPo and Adafruit 3814 mating cable.
+  DigiKey 1528-2617-ND identifies Adafruit 3814, not Adafruit product 2617.
+- Four Omron B3F-1000 momentary switches.
+- Vishay TSMP98000 IR learning receiver and TSAL6200 IR emitter.
+- VCC MI-TH09-0328-RK active buzzer; onsemi PN2222ABU transistor drivers and
+  a Good-Ark 1N4148 diode for the buzzer branch.
+- The core circuit specifies 19 external resistors and six capacitors, plus
+  an optional 10 nF button filter. Components already on modules are additional
+  to these counts. The proposed SE3 USB power circuit is not included.
+- MTools Chameleon Ultra SE3 remains the planned HF/LF RF device, with its own
+  battery and charger kept separate from the watch battery.
+
+What the CAD currently represents:
+
+The OLED uses the manufacturer's STEP assembly. Its rear PH2.0 connector is
+hidden as a deliberately removed part: the build requires desoldering it and
+soldering seven wires to existing plated holes, leaving NC unconnected. The
+bezel opening and display supports have been revised around this assembly.
+The former TFT is retained only as a hidden reference. The screen graphics
+are a static illustration, not running firmware.
+
+All seven OLED wire routes are now modeled. Its required 10 kohm chip-select
+pull-up is also modeled on insulating tape over the header band, with two local
+enamelled jumpers. This resistor was already included in the 19-resistor circuit
+count; it is not an extra electrical part added by the CAD work.
+
+Three OLED mounting positions, M2x4 screws and insulating washers are modeled.
+These fasteners use dimensional references; actual heads, washers, plastic
+pilot holes and thread engagement still need checking. The buzzer seat has
+been lowered and the battery-sense parts shifted to make room for the OLED.
+
+The XIAO and battery pouch use manufacturer reference geometry. The discrete
+buzzer driver now has package-based transistor, diode, resistor and capacitor
+models, formed leads, local jumpers, a support shelf and an insulation allowance.
+These small parts are reconstructed from package drawings, not exact vendor
+3D models. The driver insulation is an open-top PET tape sleeve, not a PCB.
+
+The SD support assembly is also modeled: five pull-up resistors, two capacitors
+and ten local jumpers on an insulating tape laminate, supported by an insulating
+foam allowance. Actual tape retention and foam compression need checking. Some
+harness routes are present, but the seven external SD-support branch wires,
+other junctions and remaining passive placements are not yet complete or
+cleared for fit.
+
+What is still provisional:
+
+- The SE3 has no verified mechanical drawing, footprint, hole pattern, connector
+  coordinates or internal battery dimensions in the available evidence. The
+  44.5 x 30 x 9 mm RF bay is a space allowance, not its measured size. Standard
+  Chameleon Ultra geometry must not be treated as exact SE3 geometry.
+- Wired ESP32-to-SE3 USB remains an integration proposal. Its mating plug,
+  boost supply, power isolation and programming/service disconnect are not
+  finalized or physically validated. A wire drawn to a USB socket would not
+  prove a working connection.
+- Adafruit 3814 is a free-hanging PH-compatible male cable, explicitly not a
+  genuine JST part. Exact housing and mated-pair dimensions were not found.
+  The current 1578 battery has a side-taped lead exit; its exact position and
+  bends are also unresolved. Connector/lead clearance remains provisional,
+  and delivered polarity must be checked before power is connected.
+- Complete collision checks, solder and insulation allowances, antenna/RF
+  performance, charging behavior and battery runtime remain unverified.
+
+Purchase-list and assembly changes to account for:
+
+1. Replace the former TFT with Waveshare 13992; update native firmware from
+   ST7789 to SSD1327. The OLED has no backlight. GPIO44 becomes OLED CS with an
+   external 10 kohm pull-up; remove the old backlight pull-down. GPIO42 is free.
+2. Add three M2x4 screws and three insulating washers for the OLED mount.
+3. Add fine enamelled wire for the short local driver jumpers and suitable
+   insulating tape/sleeving. The CAD uses a 0.20 mm local wire diameter; verify
+   the actual insulated wire size and assembly method. This is separate from
+   the selected 30 AWG silicone harness wire, modeled at 0.8 mm outer diameter.
+4. Allow for careful OLED connector desoldering and strain relief. No extra
+   OLED power board is required; its panel power circuitry is onboard.
+
+These are design and parts-list changes, not confirmation that new items were
+ordered. The CAD $120 target is a soft budget. A revised delivered total,
+shipping and all remaining consumable costs have not been finalized.
+
+Part references:
+https://www.waveshare.com/1.5inch-oled-module.htm
+https://www.adafruit.com/product/1578
+https://www.adafruit.com/product/3814
+https://www.pololu.com/product/2597
+https://shop.mtoolstec.com/product/chameleon-ultra-se3/
+
+Status basis: current OLED netlist, OLED conversion and driver geometry scripts,
+their generated revision records, SE3 mechanical audit, battery-connector audit
+and FIELD03-OLED-change.txt. This note does not certify a finished electrical
+assembly or a final printable enclosure.

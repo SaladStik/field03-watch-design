@@ -1,0 +1,1259 @@
+{
+  "title": "FIELD03 OLED clearance review - current modeled assembly",
+  "status": "DESIGN REVIEW SNAPSHOT - NOT A MANUFACTURING RELEASE",
+  "generated_local": "2026-10-29T00:36:40.458920-06:00",
+  "units": "mm, mm3",
+  "source_snapshot": {
+    "file": "work/oled-native-checks.json",
+    "modified_local": "2026-10-29T00:35:39.536184-06:00",
+    "sha256": "7921621f5ca4fc01f4f99af12bcb2a8d634b85424335f40d008adf4808ebadee",
+    "fusion_document_saved": false,
+    "changes_after_this_snapshot_included": false
+  },
+  "result": {
+    "checked_solid_bodies": 298,
+    "reported_positive_volume_contacts": 19,
+    "classification_counts": {
+      "INTENDED FASTENER ENGAGEMENT": 13,
+      "INTENDED SOFT-PAD COMPRESSION": 2,
+      "INTENDED SHARED-NET JUNCTION": 4
+    },
+    "unclassified_contacts": 0,
+    "finding": "All 19 reported contacts have identified design intent: 13 screw engagements, 2 soft-pad compression allowances and 4 shared-net junction representations. All 298 modeled solids, including assembly 33, were in this QA snapshot. No unexplained positive-volume contact was found. This does not establish manufacturability or complete electrical assembly."
+  },
+  "native_check_scope": {
+    "source": "work/oled_watch.py::qa",
+    "cross_assembly_solids_checked": true,
+    "within_SD_harness_31_checked": true,
+    "within_OLED_harness_32_checked": true,
+    "all_modeled_real_insulation_solids_included": true,
+    "included_insulation": [
+      "22B open-top driver PET tape sleeve",
+      "25 battery-sense heat-shrink allowance",
+      "Other installed modeled tape and insulating support solids",
+      "33 OLED CS pull-up insulating tape"
+    ],
+    "insulation_limit": "Modeled insulation is included. This is not proof that every future solder joint or conductor has adequate purchased insulation.",
+    "same_owner_filter": "Contacts within other root assemblies remain filtered; local driver and SD support conductor audits are separate offline checks.",
+    "positive_intersection_reporting_threshold_mm3": 0.0001,
+    "coincident_faces_included": false,
+    "excluded": [
+      "Illustrative screen graphics",
+      "Flexible cloth strap",
+      "Superseded and explicitly uninstalled references",
+      "Unverified allocation volumes"
+    ],
+    "omitted_non_solid_body_count": 1,
+    "method_text_from_native_report": "Native solid interference between different root assemblies. Includes real insulation solids. Local circuit conductor checks are separate offline audits.",
+    "within_OLED_CS_pullup_33_checked": true
+  },
+  "classified_contacts": [
+    {
+      "contact_number": 1,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 front shaft",
+        "volume_mm3": 3.398951923771789,
+        "bounds_mm": [
+          [
+            -35.49,
+            -21.490000000000002,
+            12.2
+          ],
+          [
+            -33.51,
+            -19.509999999999998,
+            16.400000000000002
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 2,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 rear shaft",
+        "volume_mm3": 3.439415637150018,
+        "bounds_mm": [
+          [
+            -35.49,
+            -21.490000000000002,
+            1.75
+          ],
+          [
+            -33.51,
+            -19.509999999999998,
+            6.000000000000001
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 3,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 front shaft (1)",
+        "volume_mm3": 3.398951923771794,
+        "bounds_mm": [
+          [
+            -35.49,
+            19.509999999999998,
+            12.2
+          ],
+          [
+            -33.51,
+            21.490000000000002,
+            16.400000000000002
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 4,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 rear shaft (1)",
+        "volume_mm3": 3.4394156371500233,
+        "bounds_mm": [
+          [
+            -35.49,
+            19.509999999999998,
+            1.75
+          ],
+          [
+            -33.51,
+            21.490000000000002,
+            6.000000000000001
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 5,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 front shaft (2)",
+        "volume_mm3": 3.398951923771789,
+        "bounds_mm": [
+          [
+            33.51,
+            -21.490000000000002,
+            12.2
+          ],
+          [
+            35.49,
+            -19.509999999999998,
+            16.400000000000002
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 6,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 rear shaft (2)",
+        "volume_mm3": 3.439415637150018,
+        "bounds_mm": [
+          [
+            33.51,
+            -21.490000000000002,
+            1.7500000000000002
+          ],
+          [
+            35.49,
+            -19.509999999999998,
+            6.000000000000001
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 7,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 front shaft (3)",
+        "volume_mm3": 3.398951923771794,
+        "bounds_mm": [
+          [
+            33.51,
+            19.509999999999998,
+            12.2
+          ],
+          [
+            35.49,
+            21.490000000000002,
+            16.400000000000002
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 8,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 rear shaft (3)",
+        "volume_mm3": 3.4394156371500233,
+        "bounds_mm": [
+          [
+            33.51,
+            19.509999999999998,
+            1.75
+          ],
+          [
+            35.49,
+            21.490000000000002,
+            6.000000000000001
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 9,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "11 | microSD clip M2 x 4 screws — generic dimensional references",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 x 4 microSD clip screw reference",
+        "volume_mm3": 2.789734276387644,
+        "bounds_mm": [
+          [
+            -31.9,
+            6.799999999999999,
+            7.55
+          ],
+          [
+            -29.9,
+            8.8,
+            10.750000000000002
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 10,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "11 | microSD clip M2 x 4 screws — generic dimensional references",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 x 4 microSD clip screw reference (1)",
+        "volume_mm3": 2.789734276387618,
+        "bounds_mm": [
+          [
+            -7.1,
+            6.800000000000001,
+            7.55
+          ],
+          [
+            -5.1,
+            8.8,
+            10.750000000000002
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 11,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "21 | Buzzer retention pads - removable soft adhesive",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "Thin removable foam retention strip",
+        "volume_mm3": 0.10099994391847686,
+        "bounds_mm": [
+          [
+            -9.6,
+            -8.91,
+            9.3
+          ],
+          [
+            -7.6,
+            -8.796873982084584,
+            10.5
+          ]
+        ]
+      },
+      "classification": "INTENDED SOFT-PAD COMPRESSION",
+      "basis": "Buzzer adhesive foam intersects its printed retention collar by a small modeled compression allowance.",
+      "physical_validation": "Select actual removable foam and confirm compression and buzzer retention."
+    },
+    {
+      "contact_number": 12,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "21 | Buzzer retention pads - removable soft adhesive",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "Thin removable foam retention strip (1)",
+        "volume_mm3": 0.1009999439184794,
+        "bounds_mm": [
+          [
+            -9.6,
+            0.7968739820845827,
+            9.3
+          ],
+          [
+            -7.6,
+            0.9100000000000004,
+            10.5
+          ]
+        ]
+      },
+      "classification": "INTENDED SOFT-PAD COMPRESSION",
+      "basis": "Buzzer adhesive foam intersects its printed retention collar by a small modeled compression allowance.",
+      "physical_validation": "Select actual removable foam and confirm compression and buzzer retention."
+    },
+    {
+      "contact_number": 13,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "29 | OLED M2 screws and insulating washers - dimensional references",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2x4 OLED screw shaft 1",
+        "volume_mm3": 1.111520613581246,
+        "bounds_mm": [
+          [
+            -6.6632870744399995,
+            19.3099972,
+            11.820000000000002
+          ],
+          [
+            -4.68328707444,
+            21.289997200000002,
+            13.900000000000002
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 14,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "29 | OLED M2 screws and insulating washers - dimensional references",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2x4 OLED screw shaft 2",
+        "volume_mm3": 1.1115206135812885,
+        "bounds_mm": [
+          [
+            25.33669972556,
+            19.309997199999998,
+            11.820000000000002
+          ],
+          [
+            27.316699725560003,
+            21.289997200000002,
+            13.900000000000002
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 15,
+      "raw_contact": {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "29 | OLED M2 screws and insulating washers - dimensional references",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2x4 OLED screw shaft 3",
+        "volume_mm3": 1.111520613581292,
+        "bounds_mm": [
+          [
+            25.33669972556,
+            -20.19,
+            11.820000000000002
+          ],
+          [
+            27.316699725560003,
+            -18.209999999999997,
+            13.900000000000002
+          ]
+        ]
+      },
+      "classification": "INTENDED FASTENER ENGAGEMENT",
+      "basis": "Generic screw shafts enter undersized printed pilot material. The positive-volume overlap represents planned engagement, not a finished thread model.",
+      "physical_validation": "Pilot size, screw type, usable engagement, printed shrinkage and tightening force require the fit coupon and actual hardware."
+    },
+    {
+      "contact_number": 16,
+      "raw_contact": {
+        "one": "31 | microSD harness - 0.8 mm wire routes",
+        "two": "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "body_one": "SD_3V3 / insulated wire",
+        "body_two": "OLED_VCC_3V3 / insulated wire",
+        "volume_mm3": 1.2518825173004668,
+        "bounds_mm": [
+          [
+            -10.009999999999991,
+            19.64,
+            9.925
+          ],
+          [
+            -9.209999999999999,
+            20.44,
+            12.694427190999916
+          ]
+        ]
+      },
+      "classification": "INTENDED SHARED-NET JUNCTION",
+      "net": "3V3",
+      "basis": "SD and OLED branches share one nominal solder junction at a Pololu pad. These overlapping pipe entries represent a common electrical junction, not two intact insulated wires occupying the same physical volume.",
+      "physical_validation": "Strip and join the conductors with a real branch topology; validate solder volume, pad capacity, insulation and strain relief. No detailed solder-joint geometry has been validated."
+    },
+    {
+      "contact_number": 17,
+      "raw_contact": {
+        "one": "31 | microSD harness - 0.8 mm wire routes",
+        "two": "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "body_one": "SD_GND / insulated wire",
+        "body_two": "OLED_GND / insulated wire",
+        "volume_mm3": 0.724245108738765,
+        "bounds_mm": [
+          [
+            -10.009999999999998,
+            22.18,
+            9.925
+          ],
+          [
+            -9.210000000000008,
+            22.98,
+            11.644427190999915
+          ]
+        ]
+      },
+      "classification": "INTENDED SHARED-NET JUNCTION",
+      "net": "GND",
+      "basis": "SD and OLED branches share one nominal solder junction at a Pololu pad. These overlapping pipe entries represent a common electrical junction, not two intact insulated wires occupying the same physical volume.",
+      "physical_validation": "Strip and join the conductors with a real branch topology; validate solder volume, pad capacity, insulation and strain relief. No detailed solder-joint geometry has been validated."
+    },
+    {
+      "contact_number": 18,
+      "raw_contact": {
+        "one": "31 | microSD harness - 0.8 mm wire routes",
+        "two": "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "body_one": "SD_SCK_GPIO7 / insulated wire",
+        "body_two": "OLED_CLK_SCK / insulated wire",
+        "volume_mm3": 0.7493942137789249,
+        "bounds_mm": [
+          [
+            -10.009999999999998,
+            12.02,
+            9.925
+          ],
+          [
+            -9.209999999999988,
+            12.82,
+            11.69442719099992
+          ]
+        ]
+      },
+      "classification": "INTENDED SHARED-NET JUNCTION",
+      "net": "SPI SCK",
+      "basis": "SD and OLED branches share one nominal solder junction at a Pololu pad. These overlapping pipe entries represent a common electrical junction, not two intact insulated wires occupying the same physical volume.",
+      "physical_validation": "Strip and join the conductors with a real branch topology; validate solder volume, pad capacity, insulation and strain relief. No detailed solder-joint geometry has been validated."
+    },
+    {
+      "contact_number": 19,
+      "raw_contact": {
+        "one": "31 | microSD harness - 0.8 mm wire routes",
+        "two": "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "body_one": "SD_MOSI_GPIO9 / insulated wire",
+        "body_two": "OLED_DIN_MOSI / insulated wire",
+        "volume_mm3": 1.2523918084373855,
+        "bounds_mm": [
+          [
+            -10.009999999999998,
+            17.1,
+            9.925
+          ],
+          [
+            -9.209999999999999,
+            17.9,
+            12.694427190999916
+          ]
+        ]
+      },
+      "classification": "INTENDED SHARED-NET JUNCTION",
+      "net": "SPI MOSI",
+      "basis": "SD and OLED branches share one nominal solder junction at a Pololu pad. These overlapping pipe entries represent a common electrical junction, not two intact insulated wires occupying the same physical volume.",
+      "physical_validation": "Strip and join the conductors with a real branch topology; validate solder volume, pad capacity, insulation and strain relief. No detailed solder-joint geometry has been validated."
+    }
+  ],
+  "omitted_OLED_rear_diode": {
+    "source_component": "SW3DPS-DO-214AC_SMA",
+    "source_body": "Body1 - manufacturer STEP surface body",
+    "world_bounds_mm": [
+      [
+        3.08138646366357,
+        2.0803523601652,
+        11.49500161053644
+      ],
+      [
+        5.681386901604452,
+        7.2803524738148,
+        13.90000183783556
+      ]
+    ],
+    "basis": "Exact source body bounding box from work/oled-native-probe.json transformed with X=Ynative-8.17328969444, Y=-Xnative+22.79999728, Z=Znative+15.49999934. Its conservative box was checked statically because the STEP body is not solid.",
+    "vertical_gap_above_RF_allocation_mm": 0.6950016105364387,
+    "RF_clearance_limit": "This compares only with the provisional allocation top at Z 10.8; actual SE3 dimensions and placement remain unverified.",
+    "minimum_to_current_SD_wire_box": {
+      "wire": "SD_CS_GPIO5",
+      "sampled_surface_gap_to_conservative_box_mm": 12.554900911642038,
+      "closest_centerline_mm": [
+        -9.61,
+        9.88,
+        11.502435064935066
+      ]
+    },
+    "minimum_to_current_OLED_wire_box": {
+      "wire": "OLED_CLK_SCK",
+      "sampled_surface_gap_to_conservative_box_mm": 4.743345440618726,
+      "closest_centerline_mm": [
+        3.100811725019412,
+        12.42,
+        11.3
+      ]
+    },
+    "wire_distance_method": "Rounded centerlines sampled with 0.001 mm arc chord error and maximum 0.02 mm point spacing; Euclidean distance to the conservative diode AABB minus modeled wire radius. These are approximate static distances, not native surface collision results.",
+    "other_hardware": "Current XIAO, SD module, driver, battery-sense assembly and buzzer are all to the negative-X side of this diode box. Native solid checking covers the surrounding solid case and OLED parts but omits this diode surface itself."
+  },
+  "wire_clearance": {
+    "source": "work/oled-wire-offline-clearance.json",
+    "other_net_minimum": {
+      "one": "OLED RST",
+      "two": "OLED DC",
+      "surface_gap_mm": 0.19999999999999996,
+      "conservative_arc_error_lower_bound_mm": 0.19599999999999995,
+      "point_a": [
+        -15.6,
+        -17.0,
+        13.3
+      ],
+      "point_b": [
+        -14.6,
+        -17.0,
+        13.3
+      ]
+    },
+    "meaning": "The approximately 0.196 mm conservative lower bound applies to other-net wire-to-wire paths, not to every hardware clearance. It deducts the stated 0.004 mm combined arc approximation error. Manufacturing, solder and wire tolerances are not included.",
+    "offline_method": "Exact segment-pair distance on0.002mm chorded rounded paths for every other-net pair; lower bound deducts0.004mm combined arc error. Parts use dense0.035mm sampling against conservative AABBs/circular post. Native BRep checks required.",
+    "native_checked_existing_SD_wires": 6,
+    "native_checked_existing_OLED_wires": 7,
+    "modeled_wire_outer_diameter_mm": 0.8,
+    "OLED_centerline_bend_radius_mm": 0.5,
+    "SD_centerline_bend_radius_mm": 1.5,
+    "physical_bend_validation": false,
+    "tight_clearance_examples": {
+      "OLED_folded_glass_FPC_envelope_to_routes_mm": 0.05,
+      "buzzer_envelope_to_CS_route_mm": 0.09,
+      "RF_allocation_to_clock_route_mm": 0.1,
+      "repaired_driver_sleeve_to_SD_wires_mm": 0.2
+    },
+    "terminal_escape_limit": "Individual native body AABBs included from wiring-native-probe; intentional first0.43mm terminal zone excluded. Parent must native-check solder joint and source metal.",
+    "minimum_part_clearances_raw": [
+      {
+        "wire": "RST",
+        "obstacle": "OLED PCB",
+        "surface_gap_mm": 0.02139380484326947,
+        "point": [
+          1.4367063255600012,
+          20.09301960155949,
+          13.47860619515673
+        ]
+      },
+      {
+        "wire": "DC",
+        "obstacle": "OLED PCB",
+        "surface_gap_mm": 0.02139380484326947,
+        "point": [
+          3.9767063255600004,
+          20.09301960155949,
+          13.47860619515673
+        ]
+      },
+      {
+        "wire": "CS",
+        "obstacle": "OLED PCB",
+        "surface_gap_mm": 0.02139380484326947,
+        "point": [
+          6.516706325560001,
+          20.09301960155949,
+          13.47860619515673
+        ]
+      },
+      {
+        "wire": "DC",
+        "obstacle": "05B | XIAO ESP32-S3 — official STEP / Body1",
+        "surface_gap_mm": 0.03547528398035238,
+        "point": [
+          -21.852019,
+          -18.62,
+          10.185475298881512
+        ]
+      },
+      {
+        "wire": "DIN/MOSI",
+        "obstacle": "OLED PCB",
+        "surface_gap_mm": 0.04687500000000033,
+        "point": [
+          11.596706325560001,
+          20.20999738,
+          13.453125
+        ]
+      },
+      {
+        "wire": "GND",
+        "obstacle": "OLED PCB",
+        "surface_gap_mm": 0.04687500000000033,
+        "point": [
+          16.676706325559998,
+          20.20999738,
+          13.453125
+        ]
+      },
+      {
+        "wire": "VCC/3V3",
+        "obstacle": "OLED PCB",
+        "surface_gap_mm": 0.04687500000000033,
+        "point": [
+          19.216706325560004,
+          20.20999738,
+          13.453125
+        ]
+      },
+      {
+        "wire": "CS",
+        "obstacle": "05B | XIAO ESP32-S3 — official STEP / Body1",
+        "surface_gap_mm": 0.04909089418974977,
+        "point": [
+          -19.312019,
+          -3.38,
+          10.19909090909091
+        ]
+      },
+      {
+        "wire": "RST",
+        "obstacle": "OLED 1_5INCH-128X128-QLED",
+        "surface_gap_mm": 0.04999999999999927,
+        "point": [
+          -8.182205114464313,
+          16.2,
+          13.3
+        ]
+      },
+      {
+        "wire": "DC",
+        "obstacle": "OLED 1_5INCH-128X128-QLED",
+        "surface_gap_mm": 0.04999999999999927,
+        "point": [
+          -8.159562474462824,
+          13.7,
+          13.3
+        ]
+      },
+      {
+        "wire": "CS",
+        "obstacle": "OLED 1_5INCH-128X128-QLED",
+        "surface_gap_mm": 0.04999999999999927,
+        "point": [
+          -8.173493975903614,
+          11.15,
+          13.3
+        ]
+      },
+      {
+        "wire": "RST",
+        "obstacle": "05B | XIAO ESP32-S3 — official STEP / Body1",
+        "surface_gap_mm": 0.05056816691702293,
+        "point": [
+          -19.312019,
+          -18.62,
+          10.200568181818182
+        ]
+      },
+      {
+        "wire": "CLK/SCK",
+        "obstacle": "OLED PCB",
+        "surface_gap_mm": 0.05500000000000005,
+        "point": [
+          9.056706325560002,
+          20.20999738,
+          13.445
+        ]
+      },
+      {
+        "wire": "CS",
+        "obstacle": "20 | VCC MI-TH09-0328-RK buzzer - datasheet reconstruction",
+        "surface_gap_mm": 0.09000000000000019,
+        "point": [
+          -13.6,
+          -2.88,
+          12.15
+        ]
+      },
+      {
+        "wire": "CLK/SCK",
+        "obstacle": "RF provisional reserved bay",
+        "surface_gap_mm": 0.09999999999999998,
+        "point": [
+          -1.9733503160114054,
+          12.42,
+          11.3
+        ]
+      },
+      {
+        "wire": "DC",
+        "obstacle": "12 | IR optics — Vishay datasheet dimensional references / TSMP98000 5 x 4.8 x 6.95 reference",
+        "surface_gap_mm": 0.16000000000000225,
+        "point": [
+          -15.973187011173184,
+          -19.54,
+          13.3
+        ]
+      }
+    ],
+    "physical_limits": [
+      "0.5 mm centerline bends in 0.8 mm nominal wire are very tight planning geometry; no supplier minimum bend radius or bench result validates them.",
+      "Some nominal hardware clearances are only 0.05-0.10 mm. Lack of native overlap does not provide a practical assembly tolerance.",
+      "Solder fillets, stripped conductor shapes, service slack, strain relief, insulation compression and component variation are not fully modeled."
+    ]
+  },
+  "local_circuit_offline_audits": {
+    "core-driver-native.json": {
+      "offline_audit": {
+        "package_aabb_collisions": [],
+        "lead_or_wire_to_other_package_collisions": [],
+        "different_net_conductor_collisions": [],
+        "out_of_envelope_paths": [],
+        "minimum_different_net_gap": {
+          "a": "Q base to R680",
+          "b": "Collector flyback anode",
+          "surface_gap_mm": 0.09999999999999715
+        },
+        "arc_chord_error_mm": 0.003,
+        "native_assembly_qa_still_required": true
+      }
+    },
+    "sd-support-native.json": {
+      "offline_audit": {
+        "package_aabb_collisions": [],
+        "lead_or_wire_to_other_package_collisions": [],
+        "different_net_conductor_collisions": [],
+        "out_of_envelope_paths": [],
+        "minimum_different_net_gap": {
+          "a": "SD bypass positive",
+          "b": "SD bulk ground",
+          "surface_gap_mm": 0.2250000000000007
+        },
+        "arc_chord_error_mm": 0.003,
+        "native_assembly_qa_still_required": true
+      },
+      "SD_route_audit": {
+        "source": "work/sd-wire-routes.json",
+        "sample_spacing_mm": 0.025,
+        "arc_chord_error_mm": 0.003,
+        "minimum_package_or_tape_gap": {
+          "SD_wire": "SD_GND",
+          "package_or_tape": "R_DAT0",
+          "surface_gap_mm": 3.1666369169305435
+        },
+        "minimum_local_wire_gap": {
+          "SD_wire": "SD_GND",
+          "local_wire": "SD 3V3 common bus",
+          "surface_gap_mm": 3.6191283147994238
+        },
+        "package_or_tape_collisions": [],
+        "wire_collisions": []
+      }
+    }
+  },
+  "not_yet_complete_or_verified": [
+    "Exact SE3 internal geometry, placement and antenna clearances.",
+    "SE3 USB link, host power arrangement, isolation/service disconnect and complete RF wiring.",
+    "Exact mating battery plug/pigtail geometry, battery lead exit, retention and full battery harness.",
+    "Remaining core connections, including external SD pull-up/decoupler branches, battery-sense connections, controls, IR, buzzer power/control and final power distribution.",
+    "Purchased parts revision match, printed fit coupons, screw and washer selection, hand-wiring assembly, insulation and functional bench tests."
+  ],
+  "raw_native_report": {
+    "contacts": [
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 front shaft",
+        "volume_mm3": 3.398951923771789,
+        "bounds_mm": [
+          [
+            -35.49,
+            -21.490000000000002,
+            12.2
+          ],
+          [
+            -33.51,
+            -19.509999999999998,
+            16.400000000000002
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 rear shaft",
+        "volume_mm3": 3.439415637150018,
+        "bounds_mm": [
+          [
+            -35.49,
+            -21.490000000000002,
+            1.75
+          ],
+          [
+            -33.51,
+            -19.509999999999998,
+            6.000000000000001
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 front shaft (1)",
+        "volume_mm3": 3.398951923771794,
+        "bounds_mm": [
+          [
+            -35.49,
+            19.509999999999998,
+            12.2
+          ],
+          [
+            -33.51,
+            21.490000000000002,
+            16.400000000000002
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 rear shaft (1)",
+        "volume_mm3": 3.4394156371500233,
+        "bounds_mm": [
+          [
+            -35.49,
+            19.509999999999998,
+            1.75
+          ],
+          [
+            -33.51,
+            21.490000000000002,
+            6.000000000000001
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 front shaft (2)",
+        "volume_mm3": 3.398951923771789,
+        "bounds_mm": [
+          [
+            33.51,
+            -21.490000000000002,
+            12.2
+          ],
+          [
+            35.49,
+            -19.509999999999998,
+            16.400000000000002
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 rear shaft (2)",
+        "volume_mm3": 3.439415637150018,
+        "bounds_mm": [
+          [
+            33.51,
+            -21.490000000000002,
+            1.7500000000000002
+          ],
+          [
+            35.49,
+            -19.509999999999998,
+            6.000000000000001
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 front shaft (3)",
+        "volume_mm3": 3.398951923771794,
+        "bounds_mm": [
+          [
+            33.51,
+            19.509999999999998,
+            12.2
+          ],
+          [
+            35.49,
+            21.490000000000002,
+            16.400000000000002
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "13 | Wide case and display fasteners — generic",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 rear shaft (3)",
+        "volume_mm3": 3.4394156371500233,
+        "bounds_mm": [
+          [
+            33.51,
+            19.509999999999998,
+            1.75
+          ],
+          [
+            35.49,
+            21.490000000000002,
+            6.000000000000001
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "11 | microSD clip M2 x 4 screws — generic dimensional references",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 x 4 microSD clip screw reference",
+        "volume_mm3": 2.789734276387644,
+        "bounds_mm": [
+          [
+            -31.9,
+            6.799999999999999,
+            7.55
+          ],
+          [
+            -29.9,
+            8.8,
+            10.750000000000002
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "11 | microSD clip M2 x 4 screws — generic dimensional references",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2 x 4 microSD clip screw reference (1)",
+        "volume_mm3": 2.789734276387618,
+        "bounds_mm": [
+          [
+            -7.1,
+            6.800000000000001,
+            7.55
+          ],
+          [
+            -5.1,
+            8.8,
+            10.750000000000002
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "21 | Buzzer retention pads - removable soft adhesive",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "Thin removable foam retention strip",
+        "volume_mm3": 0.10099994391847686,
+        "bounds_mm": [
+          [
+            -9.6,
+            -8.91,
+            9.3
+          ],
+          [
+            -7.6,
+            -8.796873982084584,
+            10.5
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "21 | Buzzer retention pads - removable soft adhesive",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "Thin removable foam retention strip (1)",
+        "volume_mm3": 0.1009999439184794,
+        "bounds_mm": [
+          [
+            -9.6,
+            0.7968739820845827,
+            9.3
+          ],
+          [
+            -7.6,
+            0.9100000000000004,
+            10.5
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "29 | OLED M2 screws and insulating washers - dimensional references",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2x4 OLED screw shaft 1",
+        "volume_mm3": 1.111520613581246,
+        "bounds_mm": [
+          [
+            -6.6632870744399995,
+            19.3099972,
+            11.820000000000002
+          ],
+          [
+            -4.68328707444,
+            21.289997200000002,
+            13.900000000000002
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "29 | OLED M2 screws and insulating washers - dimensional references",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2x4 OLED screw shaft 2",
+        "volume_mm3": 1.1115206135812885,
+        "bounds_mm": [
+          [
+            25.33669972556,
+            19.309997199999998,
+            11.820000000000002
+          ],
+          [
+            27.316699725560003,
+            21.289997200000002,
+            13.900000000000002
+          ]
+        ]
+      },
+      {
+        "one": "01 | FIELD03 WIDE / midcase",
+        "two": "29 | OLED M2 screws and insulating washers - dimensional references",
+        "body_one": "Midcase with supported hand-wired buzzer driver",
+        "body_two": "M2x4 OLED screw shaft 3",
+        "volume_mm3": 1.111520613581292,
+        "bounds_mm": [
+          [
+            25.33669972556,
+            -20.19,
+            11.820000000000002
+          ],
+          [
+            27.316699725560003,
+            -18.209999999999997,
+            13.900000000000002
+          ]
+        ]
+      },
+      {
+        "one": "31 | microSD harness - 0.8 mm wire routes",
+        "two": "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "body_one": "SD_3V3 / insulated wire",
+        "body_two": "OLED_VCC_3V3 / insulated wire",
+        "volume_mm3": 1.2518825173004668,
+        "bounds_mm": [
+          [
+            -10.009999999999991,
+            19.64,
+            9.925
+          ],
+          [
+            -9.209999999999999,
+            20.44,
+            12.694427190999916
+          ]
+        ]
+      },
+      {
+        "one": "31 | microSD harness - 0.8 mm wire routes",
+        "two": "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "body_one": "SD_GND / insulated wire",
+        "body_two": "OLED_GND / insulated wire",
+        "volume_mm3": 0.724245108738765,
+        "bounds_mm": [
+          [
+            -10.009999999999998,
+            22.18,
+            9.925
+          ],
+          [
+            -9.210000000000008,
+            22.98,
+            11.644427190999915
+          ]
+        ]
+      },
+      {
+        "one": "31 | microSD harness - 0.8 mm wire routes",
+        "two": "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "body_one": "SD_SCK_GPIO7 / insulated wire",
+        "body_two": "OLED_CLK_SCK / insulated wire",
+        "volume_mm3": 0.7493942137789249,
+        "bounds_mm": [
+          [
+            -10.009999999999998,
+            12.02,
+            9.925
+          ],
+          [
+            -9.209999999999988,
+            12.82,
+            11.69442719099992
+          ]
+        ]
+      },
+      {
+        "one": "31 | microSD harness - 0.8 mm wire routes",
+        "two": "32 | OLED harness - seven routed nets - nominal solder junctions",
+        "body_one": "SD_MOSI_GPIO9 / insulated wire",
+        "body_two": "OLED_DIN_MOSI / insulated wire",
+        "volume_mm3": 1.2523918084373855,
+        "bounds_mm": [
+          [
+            -10.009999999999998,
+            17.1,
+            9.925
+          ],
+          [
+            -9.209999999999999,
+            17.9,
+            12.694427190999916
+          ]
+        ]
+      }
+    ],
+    "omitted": [
+      {
+        "part": "04B | Waveshare 13992 OLED - official STEP - rear connector removed",
+        "body": "Body1",
+        "reason": "Manufacturer STEP surface body; separately check its bounds"
+      }
+    ],
+    "solid_body_count": 298,
+    "excluded": [
+      "Illustrative screen graphics",
+      "Flexible cloth strap",
+      "Superseded and explicitly uninstalled references",
+      "Unverified allocation volumes"
+    ],
+    "method": "Native solid interference between different root assemblies. Includes real insulation solids. Local circuit conductor checks are separate offline audits.",
+    "saved": false
+  },
+  "release_limit": "This file documents intended overlaps and remaining design limits in an unsaved CAD snapshot. It is not a fabrication approval, complete wiring diagram, electrical test report or guarantee that the complete watch can be assembled.",
+  "OLED_CS_pullup_assembly_33": {
+    "status": "Included in this native QA snapshot; no reported positive-volume contacts",
+    "source": "work/oled-cs-pullup-native.json",
+    "part": "Yageo RC1206FR-0710KL",
+    "value": "10 kohm",
+    "geometry_status": "Maximum-package dimensional reconstruction; not manufacturer CAD",
+    "body_count_added": 6,
+    "details": "Three resistor package solids, one insulating tape solid and two enamelled wire routes.",
+    "resistor_bounds_mm": [
+      [
+        4.916706325560002,
+        17.85,
+        15.6
+      ],
+      [
+        8.116706325560001,
+        19.55,
+        16.25
+      ]
+    ],
+    "tape_bounds_mm": [
+      [
+        4.816706325560001,
+        17.75,
+        15.5
+      ],
+      [
+        8.21670632556,
+        19.65,
+        15.6
+      ]
+    ],
+    "tape_thickness_mm": 0.1,
+    "jumper_outer_diameter_mm": 0.2,
+    "jumper_centerline_bend_radius_mm": 0.14,
+    "checked_static_clearances_mm": {
+      "resistor_to_vendor_glass_FPC_in_Y": 0.3500000000000014,
+      "tape_to_vendor_glass_FPC_in_Y": 0.25,
+      "resistor_to_bezel_underside": 0.3000000000000007,
+      "highest_jumper_to_bezel_underside": 0.5250000000000021,
+      "resistor_bottom_above_PCB_top": 0.10000065999999919,
+      "other_net_jumper_surface_gap": 2.0044709314497364,
+      "other_net_lower_bound_after_arc_error": 2.0024709314497366
+    },
+    "limitations": [
+      "Thin insulating tape and 0.20 mm overall enamelled wire are additional consumables; dimensions and wire forming require bench validation.",
+      "Solder fillets and strain relief are not represented. Top and underside wires terminate at a common plated pad; this is not a claim that two intact insulated wires fit through its hole.",
+      "Component 33 is electrically planned as a pull-up between OLED CS/GPIO44 and 3V3. Native clearance does not establish electrical connectivity or functional testing."
+    ]
+  }
+}

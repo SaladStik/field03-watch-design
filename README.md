@@ -1,69 +1,62 @@
-# FIELD / 03 — Watch design preview
+# FIELD / 03 — OLED watch
 
-A wider, lower watch concept with a **78 × 50 × 18 mm rigid case** and a **22 mm cloth wrap strap**. Case dimensions exclude button projections, strap guides and fabric. The gallery uses screenshots of the Fusion CAD assembly.
+Current design review: **78 × 50 × 18 mm case**, white-on-black OLED, four buttons and a 22 mm cloth wrap strap. Dimensions exclude the button projections, strap guides and fabric. These images come from the actual Fusion assembly.
 
-## Proposal and build notes
+The display is the **Waveshare 13992 1.5-inch SSD1327 OLED**, 128 × 128 with 16 gray levels. Its official STEP model replaces the earlier TFT. The rear connector must be desoldered for the proposed thin assembly; seven wires attach to existing board pads. No custom PCB is planned.
 
-[Read the class project proposal (PDF)](docs/MIPS_Flipper_Smartwatch_Proposal_Updated.pdf) by Hayden Davac and Nicholas Irvine. It follows the CPSC 3615 sample structure: objective, motivation, goals, key concepts, implementation approach, assessment focus, deliverables, timeline, and conclusion, illustrated with the current CAD renders. The planned Chameleon Ultra SE3 remains unverified for fit and BLE integration.
+## Class proposal and build status
 
-- [Battery, onboard charging and latest pin map](docs/battery-and-charging.txt)
-- [Buzzer driver and wiring notes](docs/buzzer-wiring.txt)
-- [CAD clearance check results](docs/cad-clearance-checks.json)
+- [Updated class proposal with OLED renders (PDF)](docs/FIELD03-OLED-Class-Proposal.pdf) — Hayden Davac and Nicholas Irvine.
+- [Current selected parts, modeled hardware and unfinished work](docs/current-build-status.txt).
+- [OLED mechanical and wiring changes](docs/oled-conversion.txt).
+- [Native clearance review and its limits](docs/oled-clearance-review.json).
 
-These are proposed circuits and mechanical checks; the assembled electronics have not been bench-tested.
+**This remains a prototype design, not a manufacturing release.** The exact Chameleon Ultra SE3 geometry and wired USB power/service arrangement are unresolved. Battery connector fit, remaining wiring, solder allowance and physical testing are still required. The RF allocation is hidden rather than shown as a real device. The Fusion document remains unsaved as requested.
 
 ## Exterior
 
-| Front perspective | Top |
+| Front | Top |
 | --- | --- |
-| ![Front perspective](images/01-front.png) | ![Top view](images/02-top.png) |
+| ![White OLED watch](images/oled/01-front.png) | ![Top view](images/oled/02-top.png) |
 
-| Back | Left — USB-C |
+| Rear | USB-C and Power |
 | --- | --- |
-| ![Back view](images/03-back.png) | ![Left side with USB-C](images/04-left-usbc.png) |
+| ![Rear cover](images/oled/03-back.png) | ![USB-C edge](images/oled/04-usbc.png) |
 
-| Right — buttons | microSD edge |
+| Up, OK, Down | microSD edge |
 | --- | --- |
-| ![Right side controls](images/05-right-buttons.png) | ![microSD slot edge](images/06-microsd-edge.png) |
+| ![Three right buttons](images/oled/05-buttons.png) | ![Card access](images/oled/06-microsd.png) |
 
-| Bottom edge | Ports perspective |
+| IR optics | Port perspective |
 | --- | --- |
-| ![Bottom edge](images/07-bottom-edge.png) | ![USB-C and microSD perspective](images/08-ports-perspective.png) |
+| ![IR edge](images/oled/07-ir-edge.png) | ![Port perspective](images/oled/08-ports.png) |
 
-![Full-length cloth wrap, top view](images/16-full-cloth-wrap.png)
+![Continuous cloth wrap](images/oled/17-cloth-wrap.png)
 
-Full-length view of the cloth wrap strap.
+## Internal assembly
 
-## Inside the case
+The model now includes six microSD wire routes, seven OLED routes, the OLED chip-select pullup and two local jumpers, the discrete buzzer driver and local jumpers, SD pullups and decouplers, battery-sense components and insulation. Colored wires identify nets; the purchase plan does not imply a separate spool of every color. Shared SD/OLED pad junctions are nominal solder-junction geometry. Remaining external branches and service slack are not complete.
 
-These views show mechanical placement. The electrical wire harness is not modeled.
-
-| Internal layout | Buzzer detail |
+| Lid removed | OLED removed for inspection |
 | --- | --- |
-| ![Internal assembly](images/09-internals.png) | ![Buzzer placement and grille](images/10-buzzer-detail.png) |
+| ![Installed OLED and electronics](images/oled/09-internals.png) | ![Wiring under the OLED](images/oled/10-under-display.png) |
 
-| Battery sensing detail | Battery position |
+| Discrete buzzer driver | SD supporting circuit |
 | --- | --- |
-| ![Battery sensing components](images/11-battery-sense-detail.png) | ![Battery position inside the case](images/12-battery-position.png) |
+| ![Buzzer driver](images/oled/11-driver.png) | ![SD pullups and decoupling](images/oled/12-sd-circuit.png) |
 
-![Button plungers, switches and keepers with the face removed](images/17-controls-detail.png)
-
-Controls with the face removed, showing the plungers, switches and keepers.
+| Button mechanisms | Battery seating |
+| --- | --- |
+| ![Plungers, switches and keepers](images/oled/13-controls.png) | ![Protected 500 mAh pouch](images/oled/14-battery.png) |
 
 ## Exploded assembly
 
+The exploded views move existing parts without changing their scale. The cloth strap is shown separately. Only the current lid and OLED are included; superseded components and unverified allocation boxes remain hidden.
+
 | Front | Rear |
 | --- | --- |
-| ![Exploded assembly from the front](images/13-exploded-front.png) | ![Exploded assembly from the rear](images/14-exploded-rear.png) |
+| ![Exploded front](images/oled/15-exploded-front.png) | ![Exploded rear](images/oled/16-exploded-rear.png) |
 
-These two exploded views omit only the cloth strap, shown in the parts layout below and the full-length strap view above.
+![Modeled parts inventory](images/oled/18-parts-layout.png)
 
-![Separated parts layout](images/15-parts-layout.png)
-
-The parts layout preserves relative size. The full strap is on the left; the centre column holds the bezel, midcase, rear and fasteners from top to bottom. Electronics sit to the right. The far-right control rows are Up, OK, Down and Power, each arranged as plunger, switch and keeper.
-
-## Design status
-
-The assembly combines manufacturer-supplied XIAO, display and battery geometry with reconstructed mechanical details and estimated allowances. Display graphics are illustrative, not live firmware.
-
-The Fusion model is intentionally **unsaved** and is **not a manufacturing release**. Printed tolerances, connectors, solder joints, wiring, retention and wrist comfort still need physical checks. Electrical operation has not been bench-tested. The RF bay is a space allowance; the actual RF device's fit, access and performance remain unverified.
+Manufacturer geometry is used where available. Switches, small passive packages, printed parts and some socket details are reconstructed or estimated as identified in the build notes. Display graphics are illustrative, not running firmware. The class project will run its application logic as emulated MIPS, with native C/C++ providing the ESP32 hardware services.

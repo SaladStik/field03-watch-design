@@ -1,0 +1,102 @@
+FIELD03 — WHITE OLED CHANGE
+Checked 28 October 2026
+
+Use the complete Waveshare 1.5inch OLED Module, SKU13992, with SSD1327 controller.
+This is the original white128x128 module with16 gray levels, not the RGB or
+Module(B) version. It replaces the EastRising ER-TFTM1.54-1 display.
+
+The manufacturer lists a44.5x37mm PCB and26.86x26.86mm display area. The board
+supports3.3V power and4-wire SPI, so it can share the existing SPI bus with the
+Pololu2597 microSD board. The OLED includes its own panel power circuitry; no
+additional OLED boost module is required. Its mounting and connector clearances
+must be checked against the revised CAD and purchased revision.
+
+The current mechanical plan removes the rear PH2.0 connector and solders the
+seven wires to the module's existing plated holes, leaving NC unconnected.
+This is a deliberate connector modification, with no custom PCB. Plan three
+additional M2x4 screws with washers for the revised mounting. The case target
+remains18mm thick; connector removal, screw engagement and full assembly fit
+are still being checked and are not yet validated.
+
+DISPLAY CONNECTIONS
+
+Waveshare terminal   XIAO connection       Function
+VCC                  3V3                   Module supply
+GND                  GND                   Common ground
+DIN                  D10 / GPIO9           Shared SPI MOSI
+CLK                  D8 / GPIO7            Shared SPI clock
+CS                   D7 / GPIO44           NEW OLED chip select
+DC                   D5 / GPIO6            Data/command
+RST                  D6 / GPIO43           Reset
+
+Keep the module in its factory4-wire SPI configuration. The OLED does not need
+MISO; microSD MISO remains D9/GPIO8. Leave any NC solder hole unconnected.
+
+GPIO44 changes from TFT backlight control to OLED CS. Remove the old BLK wire and
+its10kohm pull-down. Disconnect the old display-CS wire from undersideGPIO42;
+GPIO42 is now unused. GPIO39/40 remain unused; GPIO41 still drives the buzzer,
+andGPIO4 remains the battery ADC. Other watch connections stay unchanged.
+
+KEEP THE EXTERNAL CS PULL-UP
+
+The original13992 schematic was rendered and visually checked. It shows10kohm
+pull-ups on DC, CLK, DIN and RST, but none on CS. Retain one external10kohm
+resistor from the new OLED CS/GPIO44 net to3V3. Do not accidentally reuse the old
+backlight pull-down on that net. Set CS high before configuring SPI and keep
+the display deselected during SD transactions.
+
+Result:19 required external resistors, including seven10kohm resistors. The six
+required capacitors and optional10nF button filter remain as previously specified.
+Module-internal components are already on the purchased board and are not added
+to the hand-wired parts count.
+
+Native firmware must use SSD1327 initialization and128x128 rendering instead of
+the ST7789 driver. Brightness/display-off are OLED commands, not backlight PWM.
+The controller uses4 bits per pixel for16 gray levels; a full framebuffer is
+8192 bytes. Actual brightness, current draw, startup and shared-bus behavior
+remain to be tested. No new battery-runtime claim is made.
+
+CANADIAN SOURCING CHECK
+
+RobotShop Canada — exact manufacturer13992, SKU RB-Wav-144:
+  Listed CAD18.56 before tax/shipping.
+  Status: re-stocking soon; arrival estimate unavailable.
+  Best consolidation candidate if the Pololu2597 is still being ordered there,
+  but not a confirmed fast-delivery option.
+  https://ca.robotshop.com/products/waveshare-128x128-15-inch-oled-display-module
+
+ABRA Electronics — exact WAVE-13992:
+  Canadian-currency category lists CAD19.75 and in stock. The individual product
+  page inconsistently labels19.75 as USD; confirm CAD currency in checkout.
+  Shipping to Calgary T2E8R5 and delivery date have not been quoted.
+  https://abra-electronics.com/opto-illumination/lcds-and-displays/lcd-oled-displays/0.9-2.3/wave-13992-128x128-general-1.5inch-oled-display-module.html
+  Canadian category evidence:
+  https://abra-electronics.com/waveshare.html?currency=CAD&items_per_page=15&layout=products_without_options&page=16&sl=en&sort_by=price&sort_order=asc
+
+Waveshare direct — exact13992:
+  Listed US12.99 before shipping/tax/conversion. Canadian delivered cost unknown.
+  https://www.waveshare.com/1.5inch-oled-module.htm
+
+No exact DigiKey Canada13992 listing was verified in this short sourcing check.
+That does not establish that DigiKey cannot supply it.
+
+Prefer RobotShop consolidation if its restock timing is acceptable. ABRA is the
+more promising Canadian in-stock lead, subject to currency and shipping checks.
+Neither a cheapest delivered option nor a final whole-watch total is confirmed.
+The CAD120 target remains a soft budget; no purchase or cart change was made.
+
+PRIMARY TECHNICAL SOURCES
+
+Manufacturer specifications and pinout:
+https://www.waveshare.com/1.5inch-oled-module.htm
+https://www.waveshare.com/wiki/1.5inch_OLED_Module
+
+Original13992 schematic, visually reviewed for CS pull-up:
+https://files.waveshare.com/upload/c/ce/1.5inch_OLED_Moudule.pdf
+
+Manufacturer mechanical drawing and STEP archive:
+https://files.waveshare.com/wiki/1.5inch%20OLED%20Module/1_5inch_oled_module_size.pdf
+https://files.waveshare.com/upload/f/f3/1in5_OLED_Drawing.zip
+
+This note supersedes the previous display-specific pin assignments for the OLED
+revision. It does not finalize the separate SE3 wired-USB power/service circuit.
