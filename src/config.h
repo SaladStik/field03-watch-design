@@ -97,4 +97,4 @@ constexpr uint32_t RF_RAW_REDRAW_MS = 150;     // OLED refresh interval for the 
 constexpr int NUM_SLOTS = 5;               // slots per mode (IR and RF each have their own 5)
 constexpr int LIST_ROWS = 4;               // visible list rows below the title
 
-constexpr const char *FW_TITLE = "FLIPPER v0.2";
+constexpr const char *FW_TITLE = "FLIPPER SMARTWATCH";

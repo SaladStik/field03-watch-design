@@ -1,4 +1,4 @@
-# Infrared Commander
+# Flipper Smartwatch
 
 A small Flipper-style record-and-replay prototype built on an ESP32, written for a Computer
 Architecture course project (CPSC 3615). It has two modes:
