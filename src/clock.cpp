@@ -1,0 +1,70 @@
+#include "clock.h"
+
+#include <Preferences.h>
+
+namespace {
+
+uint32_t gEpochSeconds = 0;  // seconds since midnight, wraps at 86400
+uint32_t gBaseMs = 0;        // millis() value that gEpochSeconds corresponds to
+uint32_t gLastSaveMs = 0;
+constexpr uint32_t SAVE_INTERVAL_MS = 60000;  // persist at most once a minute while idle
+
+void save() {
+  Preferences prefs;
+  if (prefs.begin("flipper", false)) {
+    prefs.putUInt("clockSec", gEpochSeconds);
+    prefs.end();
+  }
+}
+
+}  // namespace
+
+namespace Clock {
+
+void begin() {
+  Preferences prefs;
+  uint32_t sec = 0;
+  if (prefs.begin("flipper", true)) {
+    sec = prefs.getUInt("clockSec", 0);
+    prefs.end();
+  }
+  gEpochSeconds = sec % 86400;
+  gBaseMs = millis();
+  gLastSaveMs = gBaseMs;
+  char buf[6];
+  format(buf, sizeof(buf));
+  Serial.printf("[clock] loaded %s (not RTC/NTP-synced - set it under Main Menu > Set Clock)\n",
+                buf);
+}
+
+void tick() {
+  const uint32_t now = millis();
+  const uint32_t elapsedSec = (now - gBaseMs) / 1000;
+  if (elapsedSec == 0) return;
+  gEpochSeconds = (gEpochSeconds + elapsedSec) % 86400;
+  gBaseMs += elapsedSec * 1000;
+
+  if (now - gLastSaveMs >= SAVE_INTERVAL_MS) {
+    gLastSaveMs = now;
+    save();
+  }
+}
+
+void setTime(uint8_t hour, uint8_t minute) {
+  hour = hour % 24;
+  minute = minute % 60;
+  gEpochSeconds = (uint32_t)hour * 3600 + (uint32_t)minute * 60;
+  gBaseMs = millis();
+  save();
+  char buf[6];
+  format(buf, sizeof(buf));
+  Serial.printf("[clock] set to %s\n", buf);
+}
+
+void format(char *buf, size_t n) {
+  const uint8_t h = (gEpochSeconds / 3600) % 24;
+  const uint8_t m = (gEpochSeconds / 60) % 60;
+  snprintf(buf, n, "%02u:%02u", h, m);
+}
+
+}  // namespace Clock

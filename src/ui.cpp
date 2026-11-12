@@ -4,6 +4,7 @@
 
 #include "config.h"
 #include "display.h"
+#include "clock.h"
 #include "ir_receiver.h"
 #include "ir_transmitter.h"
 #include "rf_radio.h"
@@ -40,6 +41,7 @@ enum class Screen : uint8_t {
   RecError,      // receive problem; [Retry] [Cancel]
   Scanning,      // frequency scanner running
   ScanStopped,   // scan paused on its peak; [Use] [Back]
+  ClockSet,      // set the hour, then the minute, of the free-running clock
 };
 constexpr int LIST_SCREENS = (int)Screen::RfRxMode + 1;
 
@@ -116,7 +118,7 @@ void showNotice(const char *title, const char *msg, const char *detail, Screen b
 
 int listCount(Screen s) {
   switch (s) {
-    case Screen::MainMenu: return 2;
+    case Screen::MainMenu: return 3;
     case Screen::IrMenu: return NUM_SLOTS + 2;
     case Screen::RfMenu: return 6;
     case Screen::RfSaved: return NUM_SLOTS + 1;
@@ -185,7 +187,7 @@ void listLabel(Screen s, int i, char *out, size_t n) {
   const RfSettings &cfg = RfSettingsStore::get();
   switch (s) {
     case Screen::MainMenu:
-      snprintf(out, n, "%s", i == 0 ? "IR Tools" : "RF Tools");
+      snprintf(out, n, "%s", i == 0 ? "IR Tools" : i == 1 ? "RF Tools" : "Set Clock");
       break;
     case Screen::IrMenu:
       if (i < NUM_SLOTS) slotLabel(Mode::Ir, i, out, n);
@@ -238,6 +240,20 @@ void listLabel(Screen s, int i, char *out, size_t n) {
 }
 
 // ---------------------------------------------------------------- recording / scanning
+
+// ---------------------------------------------------------------- clock setting
+
+enum class ClockField : uint8_t { Hour, Minute };
+ClockField gClockField = ClockField::Hour;
+uint8_t gClockEditH = 0, gClockEditM = 0;
+
+void startClockEdit() {
+  char now[6];
+  Clock::format(now, sizeof(now));
+  sscanf(now, "%hhu:%hhu", &gClockEditH, &gClockEditM);
+  gClockField = ClockField::Hour;
+  goTo(Screen::ClockSet);
+}
 
 void startListening() {
   if (gMode == Mode::Ir) {
@@ -471,6 +487,10 @@ void openSlot(Mode mode, Screen from, int slot) {
 void listSelect(Screen s, int i) {
   switch (s) {
     case Screen::MainMenu:
+      if (i == 2) {  // Set Clock
+        startClockEdit();
+        break;
+      }
       gMode = static_cast<Mode>(i);
       Serial.printf("[ui] mode: %s\n", i == 0 ? "IR Tools" : "RF Tools");
       if (gMode == Mode::Rf && !RfRadio::ready()) RfRadio::begin();  // retry a missing CC1101
@@ -640,6 +660,15 @@ namespace Ui {
 void invalidate() { gDirty = true; }
 
 void update() {
+  if (gScreen == Screen::MainMenu) {
+    // Redraw roughly once a second so the clock in the footer visibly ticks while idle here.
+    static uint32_t lastClockDrawMs = 0;
+    if (millis() - lastClockDrawMs >= 1000) {
+      lastClockDrawMs = millis();
+      gDirty = true;
+    }
+  }
+
   if (gScreen == Screen::Transmitting) {
     updateTransmit();
     return;
@@ -731,6 +760,24 @@ void handle(Controls::Event e) {
         goTo(Screen::RfSettings);
       }
       break;
+
+    case Screen::ClockSet: {
+      uint8_t &val = (gClockField == ClockField::Hour) ? gClockEditH : gClockEditM;
+      const uint8_t wrap = (gClockField == ClockField::Hour) ? 24 : 60;
+      if (rotate) {
+        val = (val + step + wrap) % wrap;
+        gDirty = true;
+      } else if (e == Event::Press) {
+        if (gClockField == ClockField::Hour) {
+          gClockField = ClockField::Minute;
+          gDirty = true;
+        } else {
+          Clock::setTime(gClockEditH, gClockEditM);
+          goTo(Screen::MainMenu);
+        }
+      }
+      break;
+    }
 
     case Screen::NoSignal:
       if (e == Event::Press) goTo(gListScreen);
@@ -849,8 +896,14 @@ void render() {
         labels[i] = text[i];
       }
       const MenuState &m = menu(gScreen);
-      Display::drawList(listTitle(gScreen), labels, n, m.sel, m.top,
-                        gScreen == Screen::MainMenu ? "Select a mode" : nullptr);
+      if (gScreen == Screen::MainMenu) {
+        char footer[24], clockStr[6];
+        Clock::format(clockStr, sizeof(clockStr));
+        snprintf(footer, sizeof(footer), "Select a mode  %s", clockStr);
+        Display::drawList(listTitle(gScreen), labels, n, m.sel, m.top, footer);
+      } else {
+        Display::drawList(listTitle(gScreen), labels, n, m.sel, m.top, nullptr);
+      }
       break;
     }
 
@@ -858,6 +911,15 @@ void render() {
       char title[24], value[24], info[26];
       editorText(title, value, info, sizeof(title));
       Display::drawEditor(title, value, info, "Done");
+      break;
+    }
+
+    case Screen::ClockSet: {
+      const bool editingHour = gClockField == ClockField::Hour;
+      char value[6];
+      snprintf(value, sizeof(value), "%02u", editingHour ? gClockEditH : gClockEditM);
+      Display::drawEditor("SET CLOCK", value, editingHour ? "Hour (0-23)" : "Minute (0-59)",
+                          editingHour ? "Next" : "Done");
       break;
     }
 

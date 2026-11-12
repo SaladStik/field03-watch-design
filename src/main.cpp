@@ -1,5 +1,6 @@
 #include <Arduino.h>
 
+#include "clock.h"
 #include "config.h"
 #include "controls.h"
 #include "display.h"
@@ -24,6 +25,7 @@ void setup() {
   Serial.println("[boot] Flipper prototype v0.2 (IR + RF)");
 
   RfSettingsStore::load();  // persisted RF settings (or defaults)
+  Clock::begin();           // last time set, or 00:00 - NOT RTC/NTP-synced, see clock.h
   Controls::begin();
   IrTx::begin();  // TX pin idles low; harmless if no LED is connected
   // Try the CC1101 once at boot. A missing module only logs: IR and the menus still work,
@@ -45,6 +47,8 @@ void loop() {
     oledOk = Display::begin();
     if (oledOk) Ui::invalidate();
   }
+
+  Clock::tick();
 
   // Input is handled even without a display, so serial logs still show events.
   Ui::update();  // polls the IR receiver while recording
