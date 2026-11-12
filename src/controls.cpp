@@ -42,21 +42,33 @@ void IRAM_ATTR onEncoderEdge() {
 }
 
 // ---- Button debounce (polled) ----
-bool gBtnStable = HIGH;  // debounced level (HIGH = released, pull-up)
-bool gBtnLast = HIGH;    // last raw reading
-uint32_t gBtnChangedMs = 0;
+struct Button {
+  int pin;
+  bool stable;       // debounced level (HIGH = released, pull-up)
+  bool last;         // last raw reading
+  uint32_t changedMs;
+};
 
-// Returns true exactly once per debounced press.
-bool pollButtonPress() {
-  const bool raw = digitalRead(PIN_ENC_SW);
+Button gEnc = {PIN_ENC_SW, HIGH, HIGH, 0};
+Button gRx = {PIN_BTN_RX, HIGH, HIGH, 0};
+Button gTx = {PIN_BTN_TX, HIGH, HIGH, 0};
+
+void initButton(Button &b) {
+  pinMode(b.pin, INPUT_PULLUP);
+  b.stable = b.last = digitalRead(b.pin);
+}
+
+// Returns true exactly once per debounced press (falling edge; release gives no event).
+bool pollPress(Button &b) {
+  const bool raw = digitalRead(b.pin);
   const uint32_t now = millis();
-  if (raw != gBtnLast) {
-    gBtnLast = raw;
-    gBtnChangedMs = now;
+  if (raw != b.last) {
+    b.last = raw;
+    b.changedMs = now;
   }
-  if (raw != gBtnStable && now - gBtnChangedMs >= BUTTON_DEBOUNCE_MS) {
-    gBtnStable = raw;
-    return raw == LOW;  // falling edge = press; release produces no event
+  if (raw != b.stable && now - b.changedMs >= BUTTON_DEBOUNCE_MS) {
+    b.stable = raw;
+    return raw == LOW;
   }
   return false;
 }
@@ -70,11 +82,13 @@ namespace Controls {
 void begin() {
   pinMode(PIN_ENC_CLK, INPUT_PULLUP);
   pinMode(PIN_ENC_DT, INPUT_PULLUP);
-  pinMode(PIN_ENC_SW, INPUT_PULLUP);
-  gBtnStable = gBtnLast = digitalRead(PIN_ENC_SW);
+  initButton(gEnc);
+  initButton(gRx);
+  initButton(gTx);
   attachInterrupt(digitalPinToInterrupt(PIN_ENC_CLK), onEncoderEdge, CHANGE);
   attachInterrupt(digitalPinToInterrupt(PIN_ENC_DT), onEncoderEdge, CHANGE);
-  Serial.printf("[ctrl] encoder CLK=%d DT=%d SW=%d\n", PIN_ENC_CLK, PIN_ENC_DT, PIN_ENC_SW);
+  Serial.printf("[ctrl] encoder CLK=%d DT=%d SW=%d, RX button=%d, TX button=%d\n", PIN_ENC_CLK,
+                PIN_ENC_DT, PIN_ENC_SW, PIN_BTN_RX, PIN_BTN_TX);
 }
 
 Event poll() {
@@ -91,7 +105,14 @@ Event poll() {
     gPending += cw ? -1 : 1;
     return (cw != ENCODER_REVERSE) ? Event::Down : Event::Up;
   }
-  return pollButtonPress() ? Event::Press : Event::None;
+  // Poll all three every call so each one's debounce keeps running; report in priority order.
+  const bool enc = pollPress(gEnc);
+  const bool rx = pollPress(gRx);
+  const bool tx = pollPress(gTx);
+  if (enc) return Event::Press;
+  if (rx) return Event::RxButton;
+  if (tx) return Event::TxButton;
+  return Event::None;
 }
 
 }  // namespace Controls

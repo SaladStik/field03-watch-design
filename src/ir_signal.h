@@ -14,6 +14,7 @@ struct IrSignal {
   uint64_t rawData = 0;        // decoded frame bits
   uint8_t bitCount = 0;        // number of valid bits in rawData
   bool isRepeat = false;
+  bool rawOnly = false;        // no usable decode: replay from rawTimings only
   // Raw pulse timings in microseconds, alternating mark, space, mark, ...
   // (the leading gap before the first mark is dropped).
   uint16_t rawTimings[IR_RAW_MAX] = {0};

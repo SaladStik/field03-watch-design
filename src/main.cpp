@@ -4,9 +4,12 @@
 #include "controls.h"
 #include "display.h"
 #include "ir_transmitter.h"
+#include "rf_radio.h"
+#include "rf_settings.h"
 #include "ui.h"
 
-// Phase 4: encoder navigation + IR receive/decode + NEC replay. RAM storage only; no flash, RF or MIPS yet.
+// v0.2: main menu (IR Tools / RF Tools), IR record+replay, CC1101 RF record+replay.
+// Recordings live in RAM only; no flash storage or MIPS code yet.
 
 namespace {
 bool oledOk = false;
@@ -18,10 +21,15 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println();
-  Serial.println("[boot] IR prototype v0.1 - phase 4 (IR transmit)");
+  Serial.println("[boot] Flipper prototype v0.2 (IR + RF)");
 
+  RfSettingsStore::load();  // persisted RF settings (or defaults)
   Controls::begin();
   IrTx::begin();  // TX pin idles low; harmless if no LED is connected
+  // Try the CC1101 once at boot. A missing module only logs: IR and the menus still work,
+  // and RF mode retries the init when you use it.
+  RfRadio::begin();
+  RfRadio::standby();
   oledOk = Display::begin();
   if (oledOk) {
     Ui::invalidate();

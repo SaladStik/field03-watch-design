@@ -21,17 +21,77 @@ constexpr uint32_t BUTTON_DEBOUNCE_MS = 30;   // switch must be stable this long
 
 // ---- IR receiver (PROPOSED pin; confirm the module's pinout before wiring) ----
 constexpr int PIN_IR_RX = 27;
-constexpr uint16_t IR_RAW_MAX = 200;       // must match -DRAW_BUFFER_LENGTH in platformio.ini
+constexpr uint16_t IR_RAW_MAX = 750;       // must match -DRAW_BUFFER_LENGTH in platformio.ini (fits AC remotes)
 constexpr uint32_t IR_HOLDOFF_MS = 400;    // ignore frames this long after (re)starting
 
 // ---- IR transmitter (PROPOSED pin; drive the LED through a transistor, see README notes) ----
 // GPIO26: free (OLED 21/22, encoder 32/33/25, IR RX 27), not a strapping pin, output-capable.
 constexpr int PIN_IR_TX = 26;
-constexpr int IR_TX_REPEATS = 0;           // extra NEC repeat frames after the main frame
+constexpr int IR_TX_REPEATS = 0;           // extra frames after the first (most protocols)
+constexpr int IR_TX_REPEATS_SONY = 2;      // Sony devices expect 3 frames in total
+constexpr bool IR_TX_FORCE_RAW = false;    // true = always replay recorded pulses, never re-encode
 constexpr uint32_t TX_SCREEN_MIN_MS = 600; // keep "TRANSMITTING..." up at least this long
 
-// ---- Menu ----
-constexpr int NUM_SLOTS = 3;
-constexpr int MENU_ITEMS = NUM_SLOTS + 1;  // slots + "New Recording"
+// ---- Receive / Transmit buttons (PROPOSED pins; wire each between the pin and GND) ----
+// Internal pull-ups are used, so no external resistor is needed. GPIO13/14 are not
+// strapping pins and do not conflict with anything else below.
+constexpr int PIN_BTN_RX = 13;
+constexpr int PIN_BTN_TX = 14;
 
-constexpr const char *FW_TITLE = "IR PROTOTYPE v0.1";
+// ---- CC1101 Sub-GHz transceiver (PROPOSED pins; hardware SPI = VSPI) ----
+// GDO2 is left unconnected. GPIO16/17 are free on a WROOM-32 (they are only taken by PSRAM
+// on WROVER modules).
+constexpr int PIN_CC_SCK = 18;
+constexpr int PIN_CC_MISO = 19;
+constexpr int PIN_CC_MOSI = 23;
+constexpr int PIN_CC_CSN = 17;
+constexpr int PIN_CC_GDO0 = 16;
+
+// ---- RF radio defaults ----
+// CONFIRM YOUR MODULE'S BAND FIRST (315 / 433 / 868 / 915 MHz boards exist; the antenna and
+// matching network only suit one). Only transmit on frequencies and power levels that are
+// permitted where you are, and only to equipment you are authorised to test with.
+constexpr float RF_FREQ_MHZ = 433.92f;
+constexpr float RF_BITRATE_KBPS = 4.8f;
+constexpr float RF_DEV_KHZ = 48.0f;        // FSK deviation (ignored for OOK)
+constexpr float RF_RXBW_KHZ = 135.0f;
+constexpr int8_t RF_TX_POWER_DBM = 0;      // deliberately low; raise only if you need to
+constexpr uint8_t RF_PREAMBLE_BITS = 32;
+constexpr uint8_t RF_SYNC_H = 0xD3;        // sync word 0xD391 (CC1101 default)
+constexpr uint8_t RF_SYNC_L = 0x91;
+constexpr uint8_t RF_MAX_PACKET = 60;      // bytes per packet (CC1101 FIFO is 64)
+constexpr uint32_t RF_TX_TIMEOUT_MS = 1000;
+
+// ---- RF transmit limits ----
+// Receiving and scanning work in all three CC1101 bands, but TRANSMITTING is restricted to the
+// windows below. Your module (antenna + matching network) is built for ONE band, so only
+// enable the band you have verified, and only enable windows that are permitted where you are.
+// The defaults are NOT legal advice: check your local regulations before changing them.
+constexpr bool RF_TX_ENABLE_LOW = false;       // 300-348 MHz  (e.g. 315 MHz modules)
+constexpr bool RF_TX_ENABLE_MEDIUM = true;     // 387-464 MHz  (e.g. 433 MHz modules)
+constexpr bool RF_TX_ENABLE_HIGH = false;      // 779-928 MHz  (e.g. 868 / 915 MHz modules)
+constexpr float RF_TX_LOW_MIN = 314.0f, RF_TX_LOW_MAX = 316.0f;
+constexpr float RF_TX_MEDIUM_MIN = 433.05f, RF_TX_MEDIUM_MAX = 434.79f;
+constexpr float RF_TX_HIGH_A_MIN = 863.0f, RF_TX_HIGH_A_MAX = 870.0f;  // 868 MHz region
+constexpr float RF_TX_HIGH_B_MIN = 902.0f, RF_TX_HIGH_B_MAX = 928.0f;  // 915 MHz region
+constexpr int8_t RF_TX_POWER_MAX_DBM = 0;      // highest power offered in the UI and allowed on air
+
+// ---- RF scanner ----
+constexpr float RF_SCAN_STEP_MHZ = 0.2f;       // frequency step per hop
+constexpr uint32_t RF_SCAN_DWELL_MS = 6;       // settle + measure time per frequency
+constexpr float RF_SCAN_RXBW_KHZ = 203.0f;     // receive bandwidth while scanning
+constexpr float RF_SCAN_DETECT_DBM = -85.0f;   // at or above this counts as "activity"
+constexpr uint32_t RF_SCAN_REDRAW_MS = 100;    // OLED refresh interval while scanning
+
+// ---- RF raw OOK capture / replay ----
+constexpr uint16_t RF_RAW_MAX_PULSES = 512;    // mark/space durations stored per recording
+constexpr uint32_t RF_RAW_IDLE_US = 30000;     // silence that ends a capture
+constexpr uint16_t RF_RAW_MIN_PULSES = 20;     // fewer than this is treated as noise
+constexpr uint16_t RF_RAW_MIN_PULSE_US = 80;   // shorter pulses count as glitches
+constexpr uint32_t RF_RAW_MAX_TX_MS = 1500;    // hard cap on one raw replay
+
+// ---- Menus ----
+constexpr int NUM_SLOTS = 5;               // slots per mode (IR and RF each have their own 5)
+constexpr int LIST_ROWS = 4;               // visible list rows below the title
+
+constexpr const char *FW_TITLE = "FLIPPER v0.2";

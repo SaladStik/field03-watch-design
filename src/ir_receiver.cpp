@@ -95,14 +95,18 @@ Status poll(IrSignal &out, const char *&errorMsg) {
     Serial.println("[ir] repeat frame ignored");
     return Status::None;
   }
-  if (d.protocol == UNKNOWN) {
-    if (s.rawLen < 6) {  // a few stray pulses = ambient noise, not a remote
+  // No named protocol (or a generic pulse-distance one whose address/command are not
+  // meaningful): keep the recording anyway and replay it from its raw timings.
+  if (d.protocol == UNKNOWN || d.protocol == PULSE_DISTANCE || d.protocol == PULSE_WIDTH) {
+    if (s.rawLen < 12) {  // a few stray pulses = ambient noise, not a remote
       Serial.println("[ir] noise ignored");
       return Status::None;
     }
-    Serial.println("[ir] ERROR: unknown / unsupported protocol");
-    errorMsg = "Unknown protocol";
-    return Status::Error;
+    s.rawOnly = true;
+    s.address = 0;
+    s.command = 0;
+    strncpy(s.protocolName, "RAW", sizeof(s.protocolName) - 1);
+    Serial.printf("[ir] unknown protocol: saving %u raw timings for replay\n", s.rawLen);
   }
 
   s.valid = true;
