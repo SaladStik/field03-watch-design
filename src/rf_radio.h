@@ -22,8 +22,18 @@ void standby();
 // Retunes the carrier only (leaves the chip idle: call startReceive() afterwards to listen).
 bool tune(float freqMHz);
 
-// Current RSSI in dBm. Valid while the radio is receiving.
+// Current RSSI in dBm. Only meaningful while the radio is actively listening: in normal
+// packet mode (startReceive()) the RSSI register is a snapshot latched at the last fully
+// received packet, so it reads stale/frozen if nothing has been decoded. Use
+// startRssiSampling() instead when you need a live reading with nothing decoded (e.g. the
+// frequency scanner).
 float rssi();
+
+// Puts the chip into continuous receive so rssi() returns a live reading every call, with
+// no packet decoding and no interrupt attached. Call stopRssiSampling() afterwards to return
+// to normal packet mode.
+bool startRssiSampling();
+void stopRssiSampling();
 
 // ---- Receive (interrupt flagged; poll packetPending() from loop) ----
 bool startReceive();
@@ -47,6 +57,11 @@ bool startRawReceive();
 // after the edge) and sets `count`; both arrays must hold RF_RAW_MAX_PULSES + 1 entries.
 bool rawPoll(uint32_t *edgeUs, uint8_t *level, uint16_t &count);
 void stopRawReceive();  // also restores normal packet mode
+
+// Non-destructive peek at the edge count accumulated so far in the capture currently in
+// progress (does not consume or reset it). For a live "something is arriving" indicator
+// while waiting - it says nothing about whether the eventual capture will be usable.
+uint16_t rawEdgeCount();
 
 // Replay: drives GDO0 with the given mark/space durations (microseconds, starting with a mark).
 // Apply OOK parameters first. BLOCKS for the pulse train's length (capped at

@@ -163,6 +163,21 @@ void drawReceiverWaiting(const char *title, const char *line1, const char *line2
   oled.display();
 }
 
+void drawRawWaiting(const char *freqLine, const char *activityLine, const char *lastLine) {
+  oled.clearDisplay();
+  oled.setTextSize(1);
+  oled.setTextColor(SSD1306_WHITE);
+  drawTitle("RF RECEIVER");
+  oled.setCursor(2, FIRST_ROW_Y);
+  oled.print(freqLine);
+  oled.setCursor(2, FIRST_ROW_Y + ROW_H);
+  oled.print(activityLine);
+  oled.setCursor(2, FIRST_ROW_Y + 2 * ROW_H);
+  oled.print(lastLine);
+  drawButtons("Cancel", nullptr, 0);
+  oled.display();
+}
+
 void drawSignal(const char *title, const char *line1, const char *line2, const char *line3,
                 const char *btnA, const char *btnB, int sel) {
   oled.clearDisplay();

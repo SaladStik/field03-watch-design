@@ -20,6 +20,11 @@ void drawInfo(const char *title, const char *line1, const char *line2 = nullptr)
 void drawReceiverWaiting(const char *title, const char *line1, const char *line2);
 void drawReceiverError(const char *message, const char *detail, int sel);
 
+// Raw OOK waiting screen with a live activity line (ticks up as edges arrive - proves the
+// radio is reacting, says nothing about whether a capture will be usable) and the detail of
+// the most recent rejected attempt, if any.
+void drawRawWaiting(const char *freqLine, const char *activityLine, const char *lastLine);
+
 // Title + three text lines + one or two bottom buttons (signal/packet summaries).
 void drawSignal(const char *title, const char *line1, const char *line2, const char *line3,
                 const char *btnA, const char *btnB, int sel);

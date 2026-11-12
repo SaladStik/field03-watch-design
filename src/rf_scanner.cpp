@@ -7,11 +7,12 @@ namespace {
 RfScan::State gState;
 uint32_t gStepStartMs = 0;
 
-// Retune to `f` and listen. setFrequency() leaves the chip idle, so receive is re-entered.
+// Retune to `f` and resume live RSSI sampling. setFrequency() leaves the chip idle, so
+// sampling must be re-entered after every hop.
 bool hopTo(float f) {
   gState.freqMHz = f;
   gStepStartMs = millis();
-  return RfRadio::tune(f) && RfRadio::startReceive();
+  return RfRadio::tune(f) && RfRadio::startRssiSampling();
 }
 
 }  // namespace
@@ -48,10 +49,12 @@ bool start(RfBand band, const char *&errorMsg) {
 }
 
 void stop() {
-  if (!gState.running) return;
+  // No early-return on gState.running: this is also called after RfScan::update() already
+  // set running=false on a radio error, and the cleanup below must still happen then.
+  const bool wasRunning = gState.running;
   gState.running = false;
-  RfRadio::standby();
-  if (gState.peakValid) {
+  RfRadio::stopRssiSampling();  // returns the chip to normal packet mode; safe to call twice
+  if (wasRunning && gState.peakValid) {
     Serial.printf("[scan] stopped. peak %.2f MHz at %.0f dBm (energy only, not decoded)\n",
                   gState.peakFreqMHz, gState.peakRssiDbm);
   }

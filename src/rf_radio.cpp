@@ -44,7 +44,8 @@ bool check(int16_t st, const char *what) {
 
 namespace RfRadio {
 
-void stopRawReceive();  // defined below
+void stopRawReceive();            // defined below
+static bool restorePacketMode();  // defined below
 
 RfParams defaults() { return RfSettingsStore::toParams(); }
 
@@ -108,6 +109,17 @@ bool tune(float freqMHz) {
 }
 
 float rssi() { return gReady ? radio->getRSSI() : -127.0f; }
+
+bool startRssiSampling() {
+  if (!gReady) return false;
+  // receiveDirectAsync() puts the chip into continuous RX with directModeEnabled set, which
+  // makes getRSSI() read the live RSSI register every call instead of a latched packet value.
+  return check(radio->receiveDirectAsync(), "receiveDirectAsync");
+}
+
+void stopRssiSampling() {
+  if (gReady) restorePacketMode();
+}
 
 bool startReceive() {
   if (!gReady) return false;
@@ -202,6 +214,13 @@ void stopRawReceive() {
   detachInterrupt(digitalPinToInterrupt(PIN_CC_GDO0));
   gRawActive = false;
   if (gReady) restorePacketMode();
+}
+
+uint16_t rawEdgeCount() {
+  portENTER_CRITICAL(&gRawMux);
+  const uint16_t n = gEdgeN;
+  portEXIT_CRITICAL(&gRawMux);
+  return n;
 }
 
 bool rawTransmit(const uint16_t *d, uint16_t count) {

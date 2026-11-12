@@ -69,6 +69,8 @@ EditKind gEditKind = EditKind::Freq;
 
 IrSignal gIrCaptured;      // most recent IR capture (RAM only)
 RfRecording gRfCaptured;   // most recent RF capture
+char gRfNoiseDetail[32] = "";  // last rejected Raw OOK attempt ("N edges, M pulses"), or empty
+uint32_t gLastRawDrawMs = 0;   // paces the live activity redraw while waiting in Raw OOK mode
 RfRecording gRfTxRec;      // what the RF send in progress is transmitting
 
 const char *gNoticeTitle = "";
@@ -245,6 +247,7 @@ void startListening() {
     return;
   }
   gRecFrom = Screen::RfMenu;
+  gRfNoiseDetail[0] = '\0';  // clear any rejection left over from a previous attempt
   const char *err = "";
   if (RfRx::start(RfSettingsStore::get().rxMode, err)) {
     goTo(Screen::RecWaiting);
@@ -645,7 +648,7 @@ void update() {
   if (gScreen == Screen::Scanning) {
     const bool changed = RfScan::update();
     if (!RfScan::state().running) {  // the radio failed mid-scan
-      RfRadio::standby();
+      RfScan::stop();  // no-op on the running flag now, but restores normal packet mode
       showNotice("SCAN ERROR", "Radio error", "Check wiring/power", Screen::RfMenu);
       return;
     }
@@ -680,6 +683,13 @@ void update() {
         RfRx::stop();
         goTo(Screen::RecDetected);
         break;
+      case RfRx::Status::Noise:
+        // Not an error: a capture attempt arrived but didn't look like a real signal in
+        // this mode/band. Show the detail and keep listening - the user can tell at a
+        // glance that the radio is reacting, without a bogus recording being saved.
+        snprintf(gRfNoiseDetail, sizeof(gRfNoiseDetail), "%s", err);
+        gDirty = true;
+        break;
       case RfRx::Status::Error:
         RfRx::stop();
         setDetail(err, "Check wiring/power");
@@ -687,6 +697,13 @@ void update() {
         break;
       case RfRx::Status::None:
         break;
+    }
+    // Live activity counter: redraw periodically even with no event, so the edge count
+    // visibly ticks up while something is arriving (same spirit as the scanner's RSSI bar).
+    if (RfSettingsStore::get().rxMode == RfRxMode::RawOok &&
+        millis() - gLastRawDrawMs >= RF_RAW_REDRAW_MS) {
+      gLastRawDrawMs = millis();
+      gDirty = true;
     }
   }
 }
@@ -877,12 +894,15 @@ void render() {
     case Screen::RecWaiting:
       if (gMode == Mode::Ir) {
         Display::drawReceiverWaiting("IR RECEIVER", "Waiting for signal...", "Point remote here");
+      } else if (RfSettingsStore::get().rxMode == RfRxMode::RawOok) {
+        snprintf(l1, sizeof(l1), "Raw OOK  %.2f MHz", RfSettingsStore::get().freqMHz);
+        snprintf(l2, sizeof(l2), "Activity: %u edges", RfRadio::rawEdgeCount());
+        if (gRfNoiseDetail[0]) snprintf(l3, sizeof(l3), "Rejected: %s", gRfNoiseDetail);
+        else snprintf(l3, sizeof(l3), "Waiting for pulses");
+        Display::drawRawWaiting(l1, l2, l3);
       } else {
-        const bool raw = RfSettingsStore::get().rxMode == RfRxMode::RawOok;
-        snprintf(l1, sizeof(l1), "%s %.2f MHz", raw ? "Raw OOK" : "Packet",
-                 RfSettingsStore::get().freqMHz);
-        Display::drawReceiverWaiting("RF RECEIVER", l1,
-                                     raw ? "Waiting for pulses" : "Waiting for packet");
+        snprintf(l1, sizeof(l1), "Packet  %.2f MHz", RfSettingsStore::get().freqMHz);
+        Display::drawReceiverWaiting("RF RECEIVER", l1, "Waiting for packet");
       }
       break;
 

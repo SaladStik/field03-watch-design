@@ -89,6 +89,9 @@ constexpr uint32_t RF_RAW_IDLE_US = 30000;     // silence that ends a capture
 constexpr uint16_t RF_RAW_MIN_PULSES = 20;     // fewer than this is treated as noise
 constexpr uint16_t RF_RAW_MIN_PULSE_US = 80;   // shorter pulses count as glitches
 constexpr uint32_t RF_RAW_MAX_TX_MS = 1500;    // hard cap on one raw replay
+constexpr uint32_t RF_RAW_REDRAW_MS = 150;     // OLED refresh interval for the live activity
+                                                // counter and last-rejected detail while
+                                                // waiting in Raw OOK mode
 
 // ---- Menus ----
 constexpr int NUM_SLOTS = 5;               // slots per mode (IR and RF each have their own 5)

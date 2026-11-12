@@ -83,7 +83,9 @@ static Status pollPacket(RfRecording &out) {
   return Status::Packet;
 }
 
-static Status pollRaw(RfRecording &out) {
+static char gNoiseDetail[32];  // holds the rejection detail poll() hands back via errorMsg
+
+static Status pollRaw(RfRecording &out, const char *&errorMsg) {
   uint16_t edges = 0;
   if (!RfRadio::rawPoll(gEdgeUs, gEdgeLevel, edges)) return Status::None;
 
@@ -91,8 +93,12 @@ static Status pollRaw(RfRecording &out) {
   r.pulseCount = (uint16_t)RfPulse::build(gEdgeUs, gEdgeLevel, edges, r.pulses, RF_RAW_MAX_PULSES);
   if (!RfPulse::plausible(r.pulses, r.pulseCount)) {
     if (edges > 4) {
-      Serial.printf("[rf] capture rejected as noise (%u edges, %u pulses)\n", edges, r.pulseCount);
+      snprintf(gNoiseDetail, sizeof(gNoiseDetail), "%u edges, %u pulses", edges, r.pulseCount);
+      Serial.printf("[rf] capture rejected as noise (%s)\n", gNoiseDetail);
+      errorMsg = gNoiseDetail;
+      return Status::Noise;
     }
+    // Four or fewer edges isn't even worth calling a rejected attempt - just stray noise.
     return Status::None;
   }
 
@@ -116,8 +122,7 @@ static Status pollRaw(RfRecording &out) {
 }
 
 Status poll(RfRecording &out, const char *&errorMsg) {
-  (void)errorMsg;
-  return gMode == RfRxMode::RawOok ? pollRaw(out) : pollPacket(out);
+  return gMode == RfRxMode::RawOok ? pollRaw(out, errorMsg) : pollPacket(out);
 }
 
 }  // namespace RfRx

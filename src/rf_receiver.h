@@ -10,8 +10,10 @@
 namespace RfRx {
 
 enum class Status : uint8_t {
-  None,    // nothing yet (includes dropped bad-CRC packets and rejected noise)
+  None,    // nothing yet (includes dropped bad-CRC packets)
   Packet,  // a recording was captured into `out`
+  Noise,   // Raw OOK only: a capture attempt was rejected as noise; errorMsg gives the
+           // edge/pulse counts for display, `out` is left untouched
   Error,   // radio problem; see errorMsg
 };
 
