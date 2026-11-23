@@ -1,14 +1,47 @@
 #include "display.h"
 
-#include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <Wire.h>
 
 #include "config.h"
+#include "mips_gfx.h"
 
 namespace {
 
-Adafruit_SSD1306 oled(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
+// The Adafruit driver only initialises the panel and sends finished frames over I2C.
+Adafruit_SSD1306 panel(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
+
+// The drawing calls the screens below use (same names as Adafruit GFX), but every pixel is
+// drawn by MIPS assembly (asm/gfx.asm) running in the emulator. Only the text cursor lives here.
+struct Canvas {
+  int cursorX = 0, cursorY = 0, textSize = 1;
+  uint8_t textColor = SSD1306_WHITE;
+
+  void clearDisplay() { MipsGfx::clear(); }
+  void setTextSize(int s) { textSize = s; }
+  void setTextColor(uint8_t c) { textColor = c; }
+  void setCursor(int x, int y) {
+    cursorX = x;
+    cursorY = y;
+  }
+  void print(const char *s) { cursorX = MipsGfx::text(cursorX, cursorY, s, textSize, textColor); }
+  void println(const char *s) {
+    print(s);
+    cursorX = 0;
+    cursorY += 8 * textSize;
+  }
+  void fillRect(int x, int y, int w, int h, uint8_t c) { MipsGfx::fillRect(x, y, w, h, c); }
+  void drawRect(int x, int y, int w, int h, uint8_t c) { MipsGfx::drawRect(x, y, w, h, c); }
+  void drawFastHLine(int x, int y, int w, uint8_t c) { MipsGfx::fillRect(x, y, w, 1, c); }
+  void drawFastVLine(int x, int y, int h, uint8_t c) { MipsGfx::fillRect(x, y, 1, h, c); }
+  // Copies the MIPS framebuffer (already in SSD1306 layout) into the driver and sends it.
+  void display() {
+    MipsGfx::copyFrame(panel.getBuffer());
+    panel.display();
+  }
+};
+
+Canvas oled;
 
 // Layout for 128x64 at text size 1 (6x8 px glyphs, 21 chars per line).
 constexpr int TITLE_Y = 1;
@@ -84,14 +117,13 @@ bool begin() {
     return false;
   }
 
-  if (!oled.begin(SSD1306_SWITCHCAPVCC, addr)) {
+  if (!panel.begin(SSD1306_SWITCHCAPVCC, addr)) {
     Serial.printf("[oled] SSD1306 init failed at 0x%02X\n", addr);
     return false;
   }
   Serial.printf("[oled] SSD1306 ready at 0x%02X\n", addr);
 
   oled.setTextSize(1);
-  oled.setTextWrap(false);
   oled.clearDisplay();
   oled.display();
   return true;
@@ -127,6 +159,61 @@ void drawList(const char *title, const char *const *labels, int count, int selec
     oled.setCursor(2, FIRST_ROW_Y + rows * ROW_H + 3);
     oled.print(footer);
   }
+  oled.display();
+}
+
+void loadStep(int index, int total, const char *name, const char *result) {
+  // Lines packed back to back, each 0-terminated (the layout load_frame expects).
+  static char lines[16 * 22];
+  static size_t used = 0;
+  static int count = 0, pct = 0, t = 0;
+  if (index == 0) used = count = pct = 0;
+
+  char line[22];  // 21 columns: name, dot leader, result right-aligned
+  const int dots = 21 - (int)strlen(name) - (int)strlen(result);
+  snprintf(line, sizeof(line), "%s%.*s%s", name, dots > 0 ? dots : 0, ".....................", result);
+  if (used + strlen(line) + 1 <= sizeof(lines)) {
+    memcpy(lines + used, line, strlen(line) + 1);
+    used += strlen(line) + 1;
+    count++;
+  }
+
+  const int target = (index + 1) * 100 / total;
+  for (int f = 1; f <= LOAD_STEP_FRAMES; f++) {
+    const uint32_t frameStart = millis();
+    const int p = pct + (target - pct) * f / LOAD_STEP_FRAMES;
+    MipsGfx::loadFrame(p, lines, used, count, t++);
+    oled.display();
+    while (millis() - frameStart < BOOT_FRAME_MS) delay(1);
+  }
+  pct = target;
+}
+
+void playBoot(const char *title, const char *status) {
+  const uint32_t start = millis();
+  for (int t = 0; t < BOOT_FRAMES; t++) {
+    MipsGfx::bootFrame(t, title, status);
+    oled.display();
+    while (millis() - start < (uint32_t)(t + 1) * BOOT_FRAME_MS) delay(1);  // steady frame rate
+  }
+  delay(BOOT_HOLD_MS);
+}
+
+void drawHome(const char *title, const char *clock, const char *const *tabs, int count, int selected,
+              const char *prompt) {
+  using namespace MipsGfx;
+  oled.clearDisplay();
+  fontText(2, 1, title, SSD1306_WHITE, FONT_RETRO);  // 11 px 80s logo
+  fontText(2, 14, clock, SSD1306_WHITE, FONT_BIG);   // 24 px tall digits
+  oled.drawFastHLine(2, 40, OLED_WIDTH - 4, SSD1306_WHITE);
+
+  int x = 5;  // selected tab's box then starts at x = 2, under the rule's start
+  for (int i = 0; i < count; i++) {
+    const int end = fontText(x, 44, tabs[i], SSD1306_WHITE, FONT_TITLE);  // includes a 2 px gap
+    if (i == selected) oled.fillRect(x - 3, 42, end - x + 3, 11, SSD1306_INVERSE);
+    x = end + 8;
+  }
+  fontText(2, 56, prompt, SSD1306_WHITE, FONT_TITLE);
   oled.display();
 }
 

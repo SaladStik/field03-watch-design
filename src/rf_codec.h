@@ -2,7 +2,7 @@
 #include "rf_types.h"
 
 // Application-level packet format used for test traffic between two of these devices.
-// Pure functions, no hardware access: this is the module intended to be replaced by MIPS.
+// Pure functions, no hardware access. Implemented in MIPS32 assembly: asm/rf_codec.asm.
 //
 //   byte 0   magic   0xA5
 //   byte 1   version 0x01

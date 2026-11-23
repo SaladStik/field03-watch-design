@@ -1,8 +1,8 @@
 #pragma once
 #include "rf_types.h"
 
-// Pulse-train algorithms for raw OOK captures. Pure functions, no hardware access:
-// like rf_codec, this is a candidate for a later MIPS implementation.
+// Pulse-train algorithms for raw OOK captures. Pure functions, no hardware access.
+// Implemented in MIPS32 assembly: asm/rf_pulse.asm.
 namespace RfPulse {
 
 // Converts GDO0 edge time-stamps (microseconds) and the level after each edge into

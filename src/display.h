@@ -13,6 +13,19 @@ bool begin();
 void drawList(const char *title, const char *const *labels, int count, int selected, int top,
               const char *footer = nullptr);
 
+// Loading screen: adds the line "NAME.......RESULT" for init step `index` of `total` and animates
+// the progress bar up to (index + 1) / total. Blocks for a fraction of a second.
+void loadStep(int index, int total, const char *name, const char *result);
+
+// Plays the boot animation (asm/boot.asm): BOOT_FRAMES frames at BOOT_FRAME_MS, then holds the
+// last one for BOOT_HOLD_MS. Blocks for about two seconds.
+void playBoot(const char *title, const char *status);
+
+// Watch-face home screen: title top-left, large clock, a rule, a row of tool tabs with the
+// selected one inverted, and a prompt line underneath.
+void drawHome(const char *title, const char *clock, const char *const *tabs, int count, int selected,
+              const char *prompt);
+
 // Generic sub-screen: title + up to two text lines + a highlighted "< Back" row.
 void drawInfo(const char *title, const char *line1, const char *line2 = nullptr);
 

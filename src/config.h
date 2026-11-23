@@ -93,8 +93,16 @@ constexpr uint32_t RF_RAW_REDRAW_MS = 150;     // OLED refresh interval for the 
                                                 // counter and last-rejected detail while
                                                 // waiting in Raw OOK mode
 
+// ---- Boot animation (asm/boot.asm) ----
+constexpr int LOAD_STEP_FRAMES = 6;        // loading screen: bar animation frames per init step
+constexpr uint32_t LOAD_HOLD_MS = 400;     // pause on the finished loading screen
+constexpr int BOOT_FRAMES = 60;            // timeline in asm/boot.asm
+constexpr uint32_t BOOT_FRAME_MS = 35;     // ~28 fps
+constexpr uint32_t BOOT_HOLD_MS = 700;     // last frame stays up this long
+constexpr const char *BOOT_STATUS = "MIPS32 ONLINE";  // drawn in the bold display font
+
 // ---- Menus ----
 constexpr int NUM_SLOTS = 5;               // slots per mode (IR and RF each have their own 5)
 constexpr int LIST_ROWS = 4;               // visible list rows below the title
 
-constexpr const char *FW_TITLE = "FLIPPER SMARTWATCH";
+constexpr const char *FW_TITLE = "MIMIC MK1";

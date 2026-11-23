@@ -897,10 +897,10 @@ void render() {
       }
       const MenuState &m = menu(gScreen);
       if (gScreen == Screen::MainMenu) {
-        char footer[24], clockStr[6];
+        static const char *const kTabs[] = {"IR", "RF", "CLOCK"};  // same order as listLabel()
+        char clockStr[6];
         Clock::format(clockStr, sizeof(clockStr));
-        snprintf(footer, sizeof(footer), "Select a mode  %s", clockStr);
-        Display::drawList(listTitle(gScreen), labels, n, m.sel, m.top, footer);
+        Display::drawHome(FW_TITLE, clockStr, kTabs, 3, m.sel, "SELECT TOOL");
       } else {
         Display::drawList(listTitle(gScreen), labels, n, m.sel, m.top, nullptr);
       }

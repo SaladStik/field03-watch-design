@@ -1,0 +1,38 @@
+#pragma once
+#include <stddef.h>
+#include <stdint.h>
+
+#include "config.h"
+
+// C++ front end for asm/gfx.asm: every pixel is drawn by MIPS code in the emulator, into a
+// framebuffer in emulator memory laid out like the SSD1306's RAM (OLED_H/8 pages of OLED_W
+// bytes, bit y%8 of byte x + (y/8)*OLED_W). Colours: 0 off, 1 on, 2 invert.
+namespace MipsGfx {
+
+constexpr int FRAME_BYTES = OLED_WIDTH * OLED_HEIGHT / 8;
+
+void clear();
+void fillRect(int x, int y, int w, int h, uint8_t color);
+void drawRect(int x, int y, int w, int h, uint8_t color);
+// Draws `text` on one line with the 5x7 font scaled by `size`; returns the x after it.
+int text(int x, int y, const char *text, int size, uint8_t color);
+
+// Fonts for fontText(): labels of font tables in asm/ (made by tools/make_fonts.py).
+constexpr const char *FONT_BIG = "bigfont";       // 24 px clock digits '0'-'9' and ':'
+constexpr const char *FONT_TITLE = "font_title";  // bold wide display font, 7 px, ' '-'Z'
+constexpr const char *FONT_RETRO = "font_retro";  // 80s slanted, striped logo font, 11 px, ' '-'Z'
+
+// Draws `text` in one of those fonts (characters it lacks are skipped); returns the x after it.
+int fontText(int x, int y, const char *text, uint8_t color, const char *font);
+
+// Loading screen (load_frame in asm/boot.asm): `count` 0-terminated lines packed into `lines`
+// (`bytes` long), a progress bar at `pct` (0-100); `t` animates the bar's stripes.
+void loadFrame(int pct, const char *lines, size_t bytes, int count, int t);
+
+// Draws frame `t` (0, 1, 2...) of the boot animation (asm/boot.asm).
+void bootFrame(int t, const char *title, const char *status);
+
+// Copies the finished framebuffer out of emulator memory.
+void copyFrame(uint8_t *dst);
+
+}  // namespace MipsGfx

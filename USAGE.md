@@ -20,18 +20,20 @@ Rotate to switch, press to confirm.
 
 ## 2. Main menu
 
-On power-up you see:
+On power-up a BIOS-style loading screen checks each part (MIPS core, settings, clock, controls,
+IR, CC1101: `NONE` means no radio was found), then a two-second 80s boot animation plays (sun rising over a neon-style grid, the
+logo dropping in, `MIPS32 ONLINE`), then you see the watch face:
 
 ```
-FLIPPER v0.2
+MIMIC MK1
+ 10:08              <- large clock
 --------------------
-> IR Tools
-  RF Tools
---------------------
-Select a mode
+[IR]  RF   CLOCK
+SELECT TOOL
 ```
 
-Rotate to choose, press to enter. Pressing the **Receive button** here starts receiving in the
+Rotate to move the highlight between **IR** (IR Tools), **RF** (RF Tools) and **CLOCK** (set the
+time), press to enter. Pressing the **Receive button** here starts receiving in the
 highlighted mode directly.
 
 If a module is missing (for example no CC1101), the menus still open. Only the screens that need
