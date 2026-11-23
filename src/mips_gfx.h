@@ -25,6 +25,11 @@ constexpr const char *FONT_RETRO = "font_retro";  // 80s slanted, striped logo f
 // Draws `text` in one of those fonts (characters it lacks are skipped); returns the x after it.
 int fontText(int x, int y, const char *text, uint8_t color, const char *font);
 
+// A 1-bit bitmap from asm/ (e.g. "icon_gear") with its top-left at (x, y); only set bits drawn.
+void bitmap(int x, int y, const char *label, uint8_t color);
+// Its width (0 if there is no such bitmap).
+int bitmapWidth(const char *label);
+
 // Every other pixel of a horizontal line (on even columns).
 void dottedHLine(int x, int y, int w, uint8_t color);
 

@@ -100,7 +100,7 @@ void drawTitle(const char *title) {
 
 // Bottom button bar. One label = a single full-width highlighted button.
 // Two labels = side by side; `sel` (0/1) is drawn inverted, the other outlined.
-void drawButtons(const char *a, const char *b, int sel) {
+void drawButtons(const char *a, const char *b, int sel, const char *c = nullptr) {
   const int y = FIRST_ROW_Y + 3 * ROW_H - 2;  // same band as the 4th menu row
   auto button = [&](int x, int w, const char *label, bool selected) {
     if (selected) {
@@ -116,10 +116,40 @@ void drawButtons(const char *a, const char *b, int sel) {
   };
   if (!b) {
     button(0, OLED_WIDTH, a, true);
+  } else if (c) {  // three: 42 px each with 1 px gaps
+    button(0, 42, a, sel == 0);
+    button(43, 42, b, sel == 1);
+    button(86, 42, c, sel == 2);
   } else {
     button(0, OLED_WIDTH / 2 - 1, a, sel == 0);
     button(OLED_WIDTH / 2 + 1, OLED_WIDTH / 2 - 1, b, sel == 1);
   }
+}
+
+// Tab row in the bold display font (y = 44) with the selected tab inverted. A tab equal to
+// Display::ICON_GEAR is drawn as the gear icon.
+void drawTabs(const char *const *tabs, int count, int selected) {
+  int x = 5;
+  for (int i = 0; i < count; i++) {
+    int end;
+    if (strcmp(tabs[i], Display::ICON_GEAR) == 0) {
+      MipsGfx::bitmap(x, 43, "icon_gear", SSD1306_WHITE);
+      end = x + MipsGfx::bitmapWidth("icon_gear") + 2;
+    } else {
+      end = MipsGfx::fontText(x, 44, tabs[i], SSD1306_WHITE, MipsGfx::FONT_TITLE);  // incl. 2 px gap
+    }
+    if (i == selected) oled.fillRect(x - 3, 42, end - x + 3, 11, SSD1306_INVERSE);
+    x = end + 8;
+  }
+}
+
+// Seconds-bar style rule at y = 40 from x0, w wide: solid up to num/den, dotted after, with a
+// small bright head. den = 0 draws it all dotted.
+void drawProgressRule(int x0, int w, uint32_t num, uint32_t den) {
+  const int done = den ? (int)((uint64_t)w * (num > den ? den : num) / den) : 0;
+  oled.fillRect(x0, 40, done, 1, SSD1306_WHITE);
+  MipsGfx::dottedHLine(x0 + done, 40, w - done, SSD1306_WHITE);
+  if (den) oled.fillRect(x0 + done - 2, 39, 2, 3, SSD1306_WHITE);
 }
 
 }  // namespace
@@ -248,25 +278,60 @@ void drawHome(const char *title, const char *clock, int second, const char *cons
   x = fontText(x, 14, ":", second % 2 ? SSD1306_BLACK : SSD1306_WHITE, FONT_BIG);
   fontText(x, 14, clock + 3, SSD1306_WHITE, FONT_BIG);
 
-  // Seconds bar in place of the rule: solid for the seconds gone, dotted for the rest, with a
-  // brighter 3 px "head". Stops just short of the whale's jacket.
-  const int barW = WHALE_X + 5 - 2;
-  const int done = barW * (second + 1) / 60;
-  oled.fillRect(2, 40, done, 1, SSD1306_WHITE);
-  dottedHLine(2 + done, 40, barW - done, SSD1306_WHITE);
-  oled.fillRect(2 + done - 2, 39, 2, 3, SSD1306_WHITE);
+  // Seconds bar in place of the rule, stopping just short of the whale's jacket.
+  drawProgressRule(2, WHALE_X + 5 - 2, second + 1, 60);
 
   MipsGfx::whale(WHALE_X, WHALE_Y, tick);
+  drawTabs(tabs, count, selected);
 
-  x = 5;
-  for (int i = 0; i < count; i++) {
-    const int end = fontText(x, 44, tabs[i], SSD1306_WHITE, FONT_TITLE);  // includes a 2 px gap
-    if (i == selected) oled.fillRect(x - 3, 42, end - x + 3, 11, SSD1306_INVERSE);
-    x = end + 8;
-  }
   // Prompt with a blinking block cursor, like the boot screen's status line.
   x = fontText(2, 56, prompt, SSD1306_WHITE, FONT_TITLE);
   if ((tick / 5) % 2 == 0) oled.fillRect(x, 56, 5, 7, SSD1306_WHITE);
+  oled.display();
+}
+
+void drawChrono(const char *title, const char *big, const char *small, uint32_t barNum, uint32_t barDen,
+                const char *const *tabs, int count, int selected, const char *hint, bool flash) {
+  using namespace MipsGfx;
+  oled.clearDisplay();
+  fontText(2, 1, title, SSD1306_WHITE, FONT_TITLE);
+  const int x = fontText(2, 13, big, SSD1306_WHITE, FONT_BIG);
+  if (small[0]) fontText(x, 30, small, SSD1306_WHITE, FONT_TITLE);  // sits on the digits' baseline
+  drawProgressRule(2, OLED_WIDTH - 4, barNum, barDen);
+  drawTabs(tabs, count, selected);
+  fontText(2, 56, hint, SSD1306_WHITE, FONT_TITLE);
+  if (flash) oled.fillRect(0, 0, OLED_WIDTH, OLED_HEIGHT, SSD1306_INVERSE);
+  oled.display();
+}
+
+void drawKeyboard(const char *title, const char *text, const char *keys, const char *const *special,
+                  int sel, bool cursorOn) {
+  oled.clearDisplay();
+  oled.setTextSize(1);
+  oled.setTextColor(SSD1306_WHITE);
+  drawTitle(title);
+  // Text so far: the last 20 characters, then a blinking underline cursor.
+  const size_t len = strlen(text);
+  const char *tail = len > 20 ? text + len - 20 : text;
+  oled.setCursor(2, 13);
+  oled.print(tail);
+  if (cursorOn) oled.fillRect(2 + (int)strlen(tail) * 6, 20, 5, 1, SSD1306_WHITE);
+  // 4 rows of 10 character keys (12 px cells), then the special-key row.
+  for (int i = 0; i < 40; i++) {
+    const int x = 4 + (i % 10) * 12, y = 23 + (i / 10) * 8;
+    const char c[2] = {keys[i], 0};
+    oled.setCursor(x + 3, y);
+    oled.print(c);
+    if (i == sel) oled.fillRect(x, y - 1, 11, 9, SSD1306_INVERSE);
+  }
+  static const int kWidths[5] = {25, 25, 28, 25, 25};
+  int x = 0;
+  for (int i = 0; i < 5; i++) {
+    oled.setCursor(x + (kWidths[i] - (int)strlen(special[i]) * 6) / 2 + 1, 55);
+    oled.print(special[i]);
+    if (40 + i == sel) oled.fillRect(x, 54, kWidths[i] - 1, 9, SSD1306_INVERSE);
+    x += kWidths[i];
+  }
   oled.display();
 }
 
@@ -319,7 +384,7 @@ void drawRawWaiting(const char *freqLine, const char *activityLine, const char *
 }
 
 void drawSignal(const char *title, const char *line1, const char *line2, const char *line3,
-                const char *btnA, const char *btnB, int sel) {
+                const char *btnA, const char *btnB, int sel, const char *btnC) {
   oled.clearDisplay();
   oled.setTextSize(1);
   oled.setTextColor(SSD1306_WHITE);
@@ -330,7 +395,7 @@ void drawSignal(const char *title, const char *line1, const char *line2, const c
   oled.print(line2);
   oled.setCursor(2, FIRST_ROW_Y + 2 * ROW_H);
   oled.print(line3);
-  drawButtons(btnA, btnB, sel);
+  drawButtons(btnA, btnB, sel, btnC);
   oled.display();
 }
 

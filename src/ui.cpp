@@ -4,7 +4,9 @@
 
 #include "config.h"
 #include "display.h"
+#include "chrono.h"
 #include "clock.h"
+#include "net_time.h"
 #include "ir_receiver.h"
 #include "ir_transmitter.h"
 #include "rf_radio.h"
@@ -30,6 +32,9 @@ enum class Screen : uint8_t {
   RfBand,      // RF FREQUENCY: Low / Medium / High
   RfPreset,    // presets of the chosen band + Adjust
   RfRxMode,    // Packet Mode / Raw OOK Mode
+  ClockMenu,   // gear: stopwatch, timer, set time, time zone, Wi-Fi, sync
+  ZoneList,    // time zones
+  WifiList,    // networks found by a scan + Rescan / Forget / Back
   // Everything else.
   Editor,        // live value editor
   NoSignal,      // empty slot selected
@@ -42,13 +47,20 @@ enum class Screen : uint8_t {
   Scanning,      // frequency scanner running
   ScanStopped,   // scan paused on its peak; [Use] [Back]
   ClockSet,      // set the hour, then the minute, of the free-running clock
+  StopwatchScr,  // [GO/STOP] [RESET] [BACK]
+  TimerScr,      // [GO/PAUSE] [SET] [BACK]
+  TimerSet,      // minutes, then seconds
+  TimerAlarm,    // flashing until any input
+  WifiScan,      // scanning; [Cancel]
+  Keyboard,      // on-screen keyboard (Wi-Fi password, recording names)
+  Syncing,       // joining Wi-Fi and getting the time; [Cancel]
 };
-constexpr int LIST_SCREENS = (int)Screen::RfRxMode + 1;
+constexpr int LIST_SCREENS = (int)Screen::WifiList + 1;
 
 enum class EditKind : uint8_t { Freq, Mod, Rate, Bandwidth, Power };
 enum class TxPhase : uint8_t { Pending, Running, Done };
 
-constexpr int MAX_LIST_ITEMS = 8;
+constexpr int MAX_LIST_ITEMS = 24;
 static_assert(NUM_SLOTS + 2 <= MAX_LIST_ITEMS, "list buffers too small for NUM_SLOTS");
 
 constexpr int IDX_NEW = NUM_SLOTS;  // IR menu: "+ New Recording"; RF transmit list: "Test beacon"
@@ -82,7 +94,31 @@ TxPhase gTxPhase = TxPhase::Pending;
 uint32_t gTxDoneMs = 0;
 uint32_t gLastScanDrawMs = 0;
 uint32_t gLastEditRotateMs = 0;
+uint32_t gLastAnimDrawMs = 0;  // paces redraws of animated screens (stopwatch, alarm, syncing)
+int gTimerEditMin = 5, gTimerEditSec = 0;
+bool gTimerEditingMin = true;
+char gWifiSsid[33] = "";       // network being joined
 bool gDirty = true;
+
+// ---- on-screen keyboard: 4 rows of 10 keys per page + Aa / #+ / space / delete / OK ----
+// The pages together hold all 95 printable ASCII characters.
+const char *const kKbPages[3] = {
+    "1234567890qwertyuiopasdfghjkl;zxcvbnm,.-",
+    "1234567890QWERTYUIOPASDFGHJKL:ZXCVBNM<>_",
+    "1234567890!@#$%^&*()_=+[]{}\\|~`;:'\",<>/?",
+};
+enum : int { KB_CASE = 40, KB_SYM, KB_SPACE, KB_DEL, KB_OK, KB_KEYS };
+enum class KbFor : uint8_t { WifiPass, SlotName };
+struct KeyboardState {
+  KbFor purpose = KbFor::SlotName;
+  const char *title = "";
+  char text[65] = "";
+  size_t maxLen = 0;
+  int sel = 0;
+  int page = 0;               // 0 lower, 1 upper, 2 symbols
+  Screen back = Screen::MainMenu;  // where delete-on-empty (cancel) goes
+} gKb;
+int gNameSlot = -1;           // SlotName: slot being renamed, or -1 = the capture being saved
 
 MenuState &menu(Screen s) { return gMenus[(int)s]; }
 bool isList(Screen s) { return (int)s < LIST_SCREENS; }
@@ -127,6 +163,9 @@ int listCount(Screen s) {
     case Screen::RfBand: return RF_BAND_COUNT + 1;
     case Screen::RfPreset: return rfBandInfo(gPresetBand).presetCount + 2;
     case Screen::RfRxMode: return 3;
+    case Screen::ClockMenu: return 7;
+    case Screen::ZoneList: return NetTime::zoneCount() + 1;
+    case Screen::WifiList: return (NetTime::scanCount() > 0 ? NetTime::scanCount() : 0) + 3;
     default: return 0;
   }
 }
@@ -153,15 +192,23 @@ void selectRow(Screen s, int row) {
 }
 
 void slotLabel(Mode mode, int i, char *out, size_t n) {
+  const char *name = nullptr;
   if (mode == Mode::Ir) {
-    const IrSignal *s = SignalStore::get(i);
-    if (s) snprintf(out, n, "Slot %d: %.7s", i + 1, s->protocolName);
-    else snprintf(out, n, "Slot %d: Empty", i + 1);
+    if (const IrSignal *s = SignalStore::get(i)) name = s->name;
   } else {
-    const RfRecording *r = RfStorage::get(i);
-    if (r) snprintf(out, n, "Slot %d: %.1f %s", i + 1, r->params.freqMHz,
-                    r->kind == RfKind::RawOok ? "OOK" : "PKT");
-    else snprintf(out, n, "Slot %d: Empty", i + 1);
+    if (const RfRecording *r = RfStorage::get(i)) name = r->name;
+  }
+  if (name) snprintf(out, n, "%d %s", i + 1, name);
+  else snprintf(out, n, "%d (empty)", i + 1);
+}
+
+// Suggested name for a new recording: protocol + command, or band + kind.
+void defaultName(Mode mode, char *out, size_t n) {
+  if (mode == Mode::Ir) {
+    if (gIrCaptured.rawOnly) snprintf(out, n, "RAW %u", gIrCaptured.rawLen);
+    else snprintf(out, n, "%.6s %02X", gIrCaptured.protocolName, gIrCaptured.command);
+  } else {
+    snprintf(out, n, "%s %.2f", gRfCaptured.kind == RfKind::RawOok ? "OOK" : "PKT", gRfCaptured.params.freqMHz);
   }
 }
 
@@ -179,6 +226,9 @@ const char *listTitle(Screen s) {
       snprintf(presetTitle, sizeof(presetTitle), "PRESETS: %s", rfBandInfo(gPresetBand).name);
       return presetTitle;
     case Screen::RfRxMode: return "RECEIVE MODE";
+    case Screen::ClockMenu: return "CLOCK";
+    case Screen::ZoneList: return "TIME ZONE";
+    case Screen::WifiList: return "WI-FI NETWORKS";
     default: return "";
   }
 }
@@ -234,6 +284,28 @@ void listLabel(Screen s, int i, char *out, size_t n) {
     case Screen::RfRxMode:
       snprintf(out, n, "%s", i == 0 ? "Packet Mode" : i == 1 ? "Raw OOK Mode" : "< Back");
       break;
+    case Screen::ClockMenu:
+      switch (i) {
+        case 0: snprintf(out, n, "Stopwatch%s", Stopwatch::running() ? " *" : ""); break;
+        case 1: snprintf(out, n, "Timer%s", Countdown::running() ? " *" : ""); break;
+        case 2: snprintf(out, n, "Set Time%s", Clock::synced() ? " (synced)" : ""); break;
+        case 3: snprintf(out, n, "TZ: %s", NetTime::zoneAt(NetTime::zone()).name); break;
+        case 4: snprintf(out, n, "Wi-Fi: %.12s", NetTime::hasNetwork() ? NetTime::savedSsid() : "not set"); break;
+        case 5: snprintf(out, n, "Sync Now"); break;
+        default: snprintf(out, n, "< Back"); break;
+      }
+      break;
+    case Screen::ZoneList:
+      if (i < NetTime::zoneCount()) snprintf(out, n, "%s", NetTime::zoneAt(i).name);
+      else snprintf(out, n, "< Back");
+      break;
+    case Screen::WifiList: {
+      const int nets = NetTime::scanCount() > 0 ? NetTime::scanCount() : 0;
+      if (i < nets) snprintf(out, n, "%c%-12.12s%4d", NetTime::scanOpen(i) ? ' ' : '*', NetTime::scanSsid(i),
+                             NetTime::scanRssi(i));
+      else snprintf(out, n, "%s", i == nets ? "Rescan" : i == nets + 1 ? "Forget saved" : "< Back");
+      break;
+    }
     default:
       out[0] = '\0';
   }
@@ -250,7 +322,8 @@ uint8_t gClockEditH = 0, gClockEditM = 0;
 void startClockEdit() {
   char now[6];
   Clock::format(now, sizeof(now));
-  sscanf(now, "%hhu:%hhu", &gClockEditH, &gClockEditM);
+  gClockEditH = (now[0] - '0') * 10 + (now[1] - '0');  // "HH:MM" (no sscanf: it costs ~16 KB)
+  gClockEditM = (now[3] - '0') * 10 + (now[4] - '0');
   gClockField = ClockField::Hour;
   goTo(Screen::ClockSet);
 }
@@ -469,6 +542,90 @@ void editorText(char *title, char *value, char *info, size_t n) {
   }
 }
 
+// ---------------------------------------------------------------- keyboard
+
+void openKeyboard(KbFor purpose, const char *title, const char *initial, size_t maxLen, Screen back) {
+  gKb.purpose = purpose;
+  gKb.title = title;
+  snprintf(gKb.text, sizeof(gKb.text), "%s", initial);
+  gKb.maxLen = maxLen < sizeof(gKb.text) - 1 ? maxLen : sizeof(gKb.text) - 1;
+  gKb.page = 0;
+  gKb.sel = initial[0] ? KB_OK : 10;  // a suggestion: one press accepts it; otherwise start on 'q'
+  gKb.back = back;
+  goTo(Screen::Keyboard);
+}
+
+void saveCapture(const char *name);
+void startSyncScreen(const char *ssid, const char *pass, bool save);
+
+void keyboardDone() {
+  if (gKb.purpose == KbFor::WifiPass) {
+    startSyncScreen(gWifiSsid, gKb.text, true);
+  } else if (gNameSlot < 0) {
+    saveCapture(gKb.text);
+  } else {
+    char name[SLOT_NAME_MAX + 1];
+    snprintf(name, sizeof(name), "%.*s", SLOT_NAME_MAX, gKb.text[0] ? gKb.text : "Unnamed");
+    if (gMode == Mode::Ir) SignalStore::rename(gNameSlot, name);
+    else RfStorage::rename(gNameSlot, name);
+    Serial.printf("[ui] slot %d renamed \"%s\"\n", gNameSlot + 1, name);
+    goTo(Screen::SlotDetails);
+  }
+}
+
+// Saves the current capture under `name` (the suggestion if empty) and shows it in its list.
+void saveCapture(const char *name) {
+  char def[SLOT_NAME_MAX + 1];
+  defaultName(gMode, def, sizeof(def));
+  if (!name[0]) name = def;
+  if (gMode == Mode::Ir) {
+    snprintf(gIrCaptured.name, sizeof(gIrCaptured.name), "%.*s", SLOT_NAME_MAX, name);
+    const int slot = SignalStore::save(gIrCaptured);
+    Serial.printf("[ui] saved \"%s\" to IR slot %d (RAM only)\n", name, slot + 1);
+    selectRow(Screen::IrMenu, slot);  // land the cursor on the new recording
+    goTo(Screen::IrMenu);
+  } else {
+    snprintf(gRfCaptured.name, sizeof(gRfCaptured.name), "%.*s", SLOT_NAME_MAX, name);
+    const int slot = RfStorage::save(gRfCaptured);
+    Serial.printf("[ui] saved \"%s\" to RF slot %d (RAM only)\n", name, slot + 1);
+    selectRow(Screen::RfSaved, slot);
+    goTo(Screen::RfSaved);
+  }
+}
+
+// ---------------------------------------------------------------- clock menu
+
+void startWifiScan() {
+  NetTime::startScan();
+  goTo(Screen::WifiScan);
+}
+
+void startSyncScreen(const char *ssid, const char *pass, bool save) {
+  NetTime::startSync(ssid, pass, save);
+  goTo(Screen::Syncing);
+}
+
+// "MM:SS" (or "H:MM" past an hour) and the smaller suffix after it.
+void chronoText(uint32_t ms, bool hundredths, char *big, char *small, size_t n) {
+  const uint32_t s = ms / 1000;
+  if (s >= 3600) {
+    snprintf(big, n, "%lu:%02lu", (unsigned long)(s / 3600), (unsigned long)(s / 60 % 60));
+    snprintf(small, n, ":%02lu", (unsigned long)(s % 60));
+  } else {
+    snprintf(big, n, "%02lu:%02lu", (unsigned long)(s / 60), (unsigned long)(s % 60));
+    if (hundredths) snprintf(small, n, ".%02lu", (unsigned long)(ms / 10 % 100));
+    else small[0] = '\0';
+  }
+}
+
+// The timer went off: show the alarm whatever is on screen (stopping a capture or scan).
+void timerAlarm() {
+  Serial.println("[timer] done");
+  if (gScreen == Screen::RecWaiting) stopListening();
+  if (gScreen == Screen::Scanning) RfScan::stop();
+  goTo(Screen::TimerAlarm);
+}
+
 // ---------------------------------------------------------------- list actions
 
 void openSlot(Mode mode, Screen from, int slot) {
@@ -487,8 +644,8 @@ void openSlot(Mode mode, Screen from, int slot) {
 void listSelect(Screen s, int i) {
   switch (s) {
     case Screen::MainMenu:
-      if (i == 2) {  // Set Clock
-        startClockEdit();
+      if (i == 2) {  // the gear: clock settings
+        goTo(Screen::ClockMenu);
         break;
       }
       gMode = static_cast<Mode>(i);
@@ -591,6 +748,55 @@ void listSelect(Screen s, int i) {
       }
       break;
 
+    case Screen::ClockMenu:
+      switch (i) {
+        case 0: goTo(Screen::StopwatchScr); break;
+        case 1: goTo(Screen::TimerScr); break;
+        case 2: startClockEdit(); break;
+        case 3:
+          selectRow(Screen::ZoneList, NetTime::zone());
+          goTo(Screen::ZoneList);
+          break;
+        case 4: startWifiScan(); break;
+        case 5:
+          if (NetTime::hasNetwork()) startSyncScreen(nullptr, nullptr, false);
+          else showNotice("NO WI-FI", "Set up Wi-Fi first", "Clock > Wi-Fi", Screen::ClockMenu);
+          break;
+        default: goTo(Screen::MainMenu); break;
+      }
+      break;
+
+    case Screen::ZoneList:
+      if (i < NetTime::zoneCount()) NetTime::setZone(i);
+      goTo(Screen::ClockMenu);
+      break;
+
+    case Screen::WifiList: {
+      const int nets = NetTime::scanCount() > 0 ? NetTime::scanCount() : 0;
+      if (i < nets) {
+        snprintf(gWifiSsid, sizeof(gWifiSsid), "%s", NetTime::scanSsid(i));
+        if (NetTime::scanOpen(i)) {
+          startSyncScreen(gWifiSsid, "", true);
+        } else {
+          static char title[22];
+          snprintf(title, sizeof(title), "%.12s PASSWORD", gWifiSsid);
+          openKeyboard(KbFor::WifiPass, title, "", 63, Screen::WifiList);
+        }
+      } else if (i == nets) {
+        startWifiScan();
+      } else if (i == nets + 1) {
+        if (NetTime::hasNetwork()) {
+          NetTime::forget();
+          showNotice("WI-FI", "Saved network removed", "", Screen::ClockMenu);
+        } else {
+          showNotice("WI-FI", "No network saved", "", Screen::WifiList);
+        }
+      } else {
+        goTo(Screen::ClockMenu);
+      }
+      break;
+    }
+
     default:
       break;
   }
@@ -659,11 +865,47 @@ namespace Ui {
 
 void invalidate() { gDirty = true; }
 
-void update() {
+bool update() {
+  if (Countdown::expired()) {
+    timerAlarm();
+    return true;
+  }
+  // Animated screens redraw on a timer.
+  uint32_t every = 0;
+  if (gScreen == Screen::StopwatchScr && Stopwatch::running()) every = CHRONO_REDRAW_MS;
+  if (gScreen == Screen::TimerScr && Countdown::running()) every = 100;
+  if (gScreen == Screen::TimerAlarm) every = 250;
+  if (gScreen == Screen::Syncing || gScreen == Screen::WifiScan || gScreen == Screen::Keyboard) every = 300;
+  if (every && millis() - gLastAnimDrawMs >= every) {
+    gLastAnimDrawMs = millis();
+    gDirty = true;
+  }
+  if (gScreen == Screen::WifiScan) {
+    const int n = NetTime::scanCount();
+    if (n >= 0) {
+      menu(Screen::WifiList) = MenuState();
+      goTo(Screen::WifiList);
+    } else if (n == -2) {
+      showNotice("WI-FI ERROR", "Scan failed", "Try again", Screen::ClockMenu);
+    }
+    return false;
+  }
+  if (gScreen == Screen::Syncing) {
+    if (NetTime::state() == NetTime::State::Done) {
+      showNotice("TIME SYNCED", NetTime::message(), NetTime::zoneAt(NetTime::zone()).name, Screen::ClockMenu);
+    } else if (NetTime::state() == NetTime::State::Failed) {
+      showNotice("SYNC FAILED", NetTime::message(), "Check Wi-Fi/password", Screen::ClockMenu);
+    }
+    return false;
+  }
+
   if (gScreen == Screen::MainMenu) {
-    // Redraw every whale animation step (which also keeps the clock current).
+    // Redraw every whale animation step, and the instant the second changes so the colon and
+    // seconds bar flip right on the second.
     static uint32_t lastClockDrawMs = 0;
-    if (millis() - lastClockDrawMs >= WHALE_TICK_MS) {
+    static int lastSecond = -1;
+    if (millis() - lastClockDrawMs >= WHALE_TICK_MS || Clock::second() != lastSecond) {
+      lastSecond = Clock::second();
       lastClockDrawMs = millis();
       gDirty = true;
     }
@@ -671,7 +913,7 @@ void update() {
 
   if (gScreen == Screen::Transmitting) {
     updateTransmit();
-    return;
+    return false;
   }
 
   if (gScreen == Screen::Scanning) {
@@ -679,16 +921,16 @@ void update() {
     if (!RfScan::state().running) {  // the radio failed mid-scan
       RfScan::stop();  // no-op on the running flag now, but restores normal packet mode
       showNotice("SCAN ERROR", "Radio error", "Check wiring/power", Screen::RfMenu);
-      return;
+      return false;
     }
     if (changed && millis() - gLastScanDrawMs >= RF_SCAN_REDRAW_MS) {
       gLastScanDrawMs = millis();
       gDirty = true;
     }
-    return;
+    return false;
   }
 
-  if (gScreen != Screen::RecWaiting) return;
+  if (gScreen != Screen::RecWaiting) return false;
 
   if (gMode == Mode::Ir) {
     const char *err = "";
@@ -735,7 +977,10 @@ void update() {
       gDirty = true;
     }
   }
+  return false;
 }
+
+bool keepAwake() { return gScreen == Screen::TimerAlarm || gScreen == Screen::Syncing; }
 
 void handle(Controls::Event e) {
   using Controls::Event;
@@ -773,11 +1018,107 @@ void handle(Controls::Event e) {
           gDirty = true;
         } else {
           Clock::setTime(gClockEditH, gClockEditM);
-          goTo(Screen::MainMenu);
+          goTo(Screen::ClockMenu);
         }
       }
       break;
     }
+
+    case Screen::StopwatchScr:
+    case Screen::TimerScr:
+      if (rotate) {
+        gButton = (gButton + step + 3) % 3;
+        gDirty = true;
+      } else if (e == Event::Press) {
+        const bool sw = gScreen == Screen::StopwatchScr;
+        if (gButton == 2) {
+          goTo(Screen::ClockMenu);
+        } else if (sw) {
+          if (gButton == 0) Stopwatch::startStop();
+          else Stopwatch::reset();
+          gDirty = true;
+        } else if (gButton == 0) {
+          Countdown::startPause();
+          gDirty = true;
+        } else {  // SET
+          gTimerEditMin = Countdown::duration() / 60000;
+          gTimerEditSec = Countdown::duration() / 1000 % 60;
+          gTimerEditingMin = true;
+          goTo(Screen::TimerSet);
+        }
+      }
+      break;
+
+    case Screen::TimerSet: {
+      int &val = gTimerEditingMin ? gTimerEditMin : gTimerEditSec;
+      const int wrap = gTimerEditingMin ? 100 : 60;
+      if (rotate) {
+        val = (val + step + wrap) % wrap;
+        gDirty = true;
+      } else if (e == Event::Press) {
+        if (gTimerEditingMin) {
+          gTimerEditingMin = false;
+          gDirty = true;
+        } else {
+          Countdown::set((uint32_t)(gTimerEditMin * 60 + gTimerEditSec) * 1000);
+          goTo(Screen::TimerScr);
+        }
+      }
+      break;
+    }
+
+    case Screen::TimerAlarm:
+      goTo(Screen::TimerScr);  // any input dismisses it
+      break;
+
+    case Screen::WifiScan:
+      if (e == Event::Press) goTo(Screen::ClockMenu);
+      break;
+
+    case Screen::Keyboard: {
+      if (rotate) {
+        // Fast spinning takes bigger steps across the 45 keys.
+        const uint32_t now = millis();
+        const int mult = now - gLastEditRotateMs < 40 ? 3 : 1;
+        gLastEditRotateMs = now;
+        gKb.sel = ((gKb.sel + step * mult) % KB_KEYS + KB_KEYS) % KB_KEYS;
+        gDirty = true;
+        break;
+      }
+      const size_t len = strlen(gKb.text);
+      int key = gKb.sel;
+      if (e == Event::RxButton) key = KB_DEL;      // shortcuts: Receive deletes, Transmit is OK
+      else if (e == Event::TxButton) key = KB_OK;
+      else if (e != Event::Press) break;
+      if (key < 40 || key == KB_SPACE) {
+        if (len < gKb.maxLen) {
+          gKb.text[len] = key == KB_SPACE ? ' ' : kKbPages[gKb.page][key];
+          gKb.text[len + 1] = '\0';
+        }
+      } else if (key == KB_CASE) {
+        gKb.page = gKb.page == 1 ? 0 : 1;
+      } else if (key == KB_SYM) {
+        gKb.page = gKb.page == 2 ? 0 : 2;
+      } else if (key == KB_DEL) {
+        if (len == 0) {  // delete on an empty field cancels
+          goTo(gKb.back);
+          break;
+        }
+        gKb.text[len - 1] = '\0';
+      } else {
+        keyboardDone();
+        break;
+      }
+      gDirty = true;
+      break;
+    }
+
+    case Screen::Syncing:
+      if (e == Event::Press) {
+        NetTime::cancel();
+        goTo(Screen::ClockMenu);
+      }
+      break;
 
     case Screen::NoSignal:
       if (e == Event::Press) goTo(gListScreen);
@@ -789,10 +1130,19 @@ void handle(Controls::Event e) {
 
     case Screen::SlotDetails:
       if (rotate) {
-        toggleButton();
+        gButton = (gButton + step + 3) % 3;
+        gDirty = true;
       } else if (e == Event::Press) {
-        if (gButton == 0) requestSend(Screen::SlotDetails);  // Send
-        else goTo(gListScreen);                               // Back
+        if (gButton == 0) {
+          requestSend(Screen::SlotDetails);  // Send
+        } else if (gButton == 1) {           // Rename
+          const char *name = gMode == Mode::Ir ? SignalStore::get(gDetailSlot)->name
+                                               : RfStorage::get(gDetailSlot)->name;
+          gNameSlot = gDetailSlot;
+          openKeyboard(KbFor::SlotName, "RENAME", name, SLOT_NAME_MAX, Screen::SlotDetails);
+        } else {
+          goTo(gListScreen);  // Back
+        }
       } else if (e == Event::TxButton) {
         requestSend(Screen::SlotDetails);
       }
@@ -811,18 +1161,11 @@ void handle(Controls::Event e) {
     case Screen::RecDetected:
       if (rotate) {
         toggleButton();
-      } else if (e == Event::Press && gButton == 0) {  // Save
-        if (gMode == Mode::Ir) {
-          const int slot = SignalStore::save(gIrCaptured);
-          Serial.printf("[ui] saved to IR slot %d (RAM only)\n", slot + 1);
-          selectRow(Screen::IrMenu, slot);  // land the cursor on the new recording
-          goTo(Screen::IrMenu);
-        } else {
-          const int slot = RfStorage::save(gRfCaptured);
-          Serial.printf("[ui] saved to RF slot %d (RAM only)\n", slot + 1);
-          selectRow(Screen::RfSaved, slot);
-          goTo(Screen::RfSaved);
-        }
+      } else if (e == Event::Press && gButton == 0) {  // Save: name it first
+        char def[SLOT_NAME_MAX + 1];
+        defaultName(gMode, def, sizeof(def));
+        gNameSlot = -1;
+        openKeyboard(KbFor::SlotName, "NAME RECORDING", def, SLOT_NAME_MAX, Screen::RecDetected);
       } else if ((e == Event::Press && gButton == 1) || e == Event::RxButton) {  // Retry
         Serial.println("[ui] retry");
         startListening();
@@ -887,7 +1230,10 @@ void render() {
     case Screen::RfSettings:
     case Screen::RfBand:
     case Screen::RfPreset:
-    case Screen::RfRxMode: {
+    case Screen::RfRxMode:
+    case Screen::ClockMenu:
+    case Screen::ZoneList:
+    case Screen::WifiList: {
       char text[MAX_LIST_ITEMS][24];
       const char *labels[MAX_LIST_ITEMS];
       const int n = listCount(gScreen);
@@ -897,7 +1243,7 @@ void render() {
       }
       const MenuState &m = menu(gScreen);
       if (gScreen == Screen::MainMenu) {
-        static const char *const kTabs[] = {"IR", "RF", "CLOCK"};  // same order as listLabel()
+        static const char *const kTabs[] = {"IR", "RF", Display::ICON_GEAR};  // same order as listLabel()
         char clockStr[6];
         Clock::format(clockStr, sizeof(clockStr));
         Display::drawHome(FW_TITLE, clockStr, Clock::second(), kTabs, 3, m.sel, "SELECT TOOL",
@@ -924,6 +1270,59 @@ void render() {
       break;
     }
 
+    case Screen::StopwatchScr: {
+      const uint32_t ms = Stopwatch::elapsedMs();
+      char big[12], small[8];
+      chronoText(ms, true, big, small, sizeof(small));
+      const char *tabs[] = {Stopwatch::running() ? "STOP" : "GO", "RESET", "BACK"};
+      Display::drawChrono("STOPWATCH", big, small, ms % 60000, 60000, tabs, 3, gButton,
+                          Stopwatch::running() ? "RUNNING" : ms ? "PAUSED" : "READY", false);
+      break;
+    }
+
+    case Screen::TimerScr:
+    case Screen::TimerAlarm: {
+      const bool alarm = gScreen == Screen::TimerAlarm;
+      const uint32_t left = Countdown::remainingMs();
+      char big[12], small[8];
+      chronoText(left + 999, false, big, small, sizeof(small));  // round up: 00:01 until done
+      const char *tabs[] = {Countdown::running() ? "PAUSE" : "GO", "SET", "BACK"};
+      const char *hint = alarm ? "TIME IS UP" : Countdown::running() ? "COUNTING DOWN"
+                         : left == Countdown::duration() ? "READY" : left ? "PAUSED" : "DONE";
+      Display::drawChrono("TIMER", big, small, left, Countdown::duration(), tabs, 3, alarm ? -1 : gButton,
+                          hint, alarm && (millis() / 250) % 2);
+      break;
+    }
+
+    case Screen::TimerSet: {
+      char value[6];
+      snprintf(value, sizeof(value), "%02d", gTimerEditingMin ? gTimerEditMin : gTimerEditSec);
+      Display::drawEditor("SET TIMER", value, gTimerEditingMin ? "Minutes (0-99)" : "Seconds (0-59)",
+                          gTimerEditingMin ? "Next" : "Done");
+      break;
+    }
+
+    case Screen::WifiScan:
+      Display::drawReceiverWaiting("WI-FI", (millis() / 300) % 2 ? "Scanning..." : "Scanning", "for networks");
+      break;
+
+    case Screen::Keyboard: {
+      static const char *const kSpecial[3][5] = {
+          {"Aa", "#+", "spc", "\x1B", "OK"},  // lower case
+          {"aA", "#+", "spc", "\x1B", "OK"},  // upper case
+          {"Aa", "ab", "spc", "\x1B", "OK"},  // symbols
+      };
+      Display::drawKeyboard(gKb.title, gKb.text, kKbPages[gKb.page], kSpecial[gKb.page], gKb.sel,
+                            (millis() / 300) % 2);
+      break;
+    }
+
+    case Screen::Syncing:
+      Display::drawReceiverWaiting("SYNCING TIME", NetTime::message(),
+                                   (millis() / 300) % 4 == 0 ? "" : (millis() / 300) % 4 == 1 ? "."
+                                   : (millis() / 300) % 4 == 2 ? ". ." : ". . .");
+      break;
+
     case Screen::NoSignal:
       snprintf(l1, sizeof(l1), "SLOT %d", gDetailSlot + 1);
       Display::drawInfo(l1, "No signal saved");
@@ -935,11 +1334,11 @@ void render() {
       if (gMode == Mode::Ir) {
         const IrSignal *s = SignalStore::get(gDetailSlot);
         if (s) irLines(*s, l1, l2, l3, sizeof(l1));
-        Display::drawSignal("IR SIGNAL", l1, l2, l3, "Send", "Back", gButton);
+        Display::drawSignal(s ? s->name : "IR SIGNAL", l1, l2, l3, "Send", "Rename", gButton, "Back");
       } else {
         const RfRecording *r = RfStorage::get(gDetailSlot);
         if (r) rfLines(*r, true, l1, l2, l3, sizeof(l1));
-        Display::drawSignal("RF SIGNAL", l1, l2, l3, "Send", "Back", gButton);
+        Display::drawSignal(r ? r->name : "RF SIGNAL", l1, l2, l3, "Send", "Rename", gButton, "Back");
       }
       break;
 

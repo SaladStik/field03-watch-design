@@ -101,6 +101,14 @@ constexpr uint32_t BOOT_FRAME_MS = 35;     // ~28 fps
 constexpr uint32_t BOOT_HOLD_MS = 700;     // last frame stays up this long
 constexpr const char *BOOT_STATUS = "MIPS32 ONLINE";  // drawn in the bold display font
 
+// ---- Wi-Fi time sync (net_time.h) ----
+constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS = 15000;
+constexpr uint32_t NTP_TIMEOUT_MS = 10000;
+constexpr uint32_t NTP_RESYNC_MS = 6UL * 60 * 60 * 1000;  // background re-sync (clock drift)
+
+// ---- Stopwatch / timer screens ----
+constexpr uint32_t CHRONO_REDRAW_MS = 50;  // stopwatch hundredths update this often
+
 // ---- Screen sleep ----
 constexpr uint32_t SCREEN_IDLE_MS = 10000;  // no input this long -> CRT switch-off, panel off.
                                             // Short for testing; something like 30 s suits real use.
@@ -111,7 +119,8 @@ constexpr int WHALE_Y = 1;
 constexpr uint32_t WHALE_TICK_MS = 100;    // animation step; the home screen redraws this often
 
 // ---- Menus ----
-constexpr int NUM_SLOTS = 5;               // slots per mode (IR and RF each have their own 5)
+constexpr int NUM_SLOTS = 5;
+constexpr int SLOT_NAME_MAX = 12;          // characters in a recording's name               // slots per mode (IR and RF each have their own 5)
 constexpr int LIST_ROWS = 4;               // visible list rows below the title
 
 constexpr const char *FW_TITLE = "MIMIC MK1";

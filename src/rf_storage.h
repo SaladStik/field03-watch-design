@@ -11,6 +11,9 @@ int save(const RfRecording &rec);
 
 bool used(int slot);
 
+// Renames a saved recording (cut to SLOT_NAME_MAX characters). No-op on an empty slot.
+void rename(int slot, const char *name);
+
 // nullptr if the slot is empty or out of range.
 const RfRecording *get(int slot);
 

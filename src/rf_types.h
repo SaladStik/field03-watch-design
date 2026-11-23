@@ -47,4 +47,5 @@ struct RfRecording {
   bool framed = false;                // true if it parsed as our own codec frame
   uint32_t seq = 0;                   // recording sequence number (assigned on save)
   uint32_t timestampMs = 0;           // millis() at capture
+  char name[SLOT_NAME_MAX + 1] = "";  // given when saved (keyboard), shown in the slot list
 };

@@ -79,6 +79,18 @@ bool fxPowerOn(int n) {
   return Mips::call("fx_power_on", {(uint32_t)n}, more) && more;
 }
 
+void bitmap(int x, int y, const char *label, uint8_t color) {
+  uint32_t addr, r;
+  if (Mips::addressOf(label, addr)) Mips::call("gfx_bitmap", {(uint32_t)x, (uint32_t)y, addr, color}, r);
+}
+
+int bitmapWidth(const char *label) {
+  uint32_t addr;
+  uint8_t w = 0;
+  if (Mips::addressOf(label, addr)) Mips::get(addr, &w, 1);
+  return w;
+}
+
 void dottedHLine(int x, int y, int w, uint8_t color) {
   uint32_t r;
   Mips::call("gfx_dotted_hline", {(uint32_t)x, (uint32_t)y, (uint32_t)w, color}, r);

@@ -136,6 +136,11 @@ static void testEncodings() {
   memcpy(w, mem, sizeof(w));
   CHECK(w[0] == 0x1000FFFF && w[1] == 0x08000000 && w[2] == 0x0C000003 && w[3] == 0x1509FFFC,
         "label encodings %08X %08X %08X %08X", w[0], w[1], w[2], w[3]);
+  // .hex packs bytes.
+  CHECK(Mips::assemble(".data\nx: .hex 7F00A5\n", mem, sizeof(mem), prog, err, sizeof(err)) &&
+            mem[Mips::DATA_BASE] == 0x7F && mem[Mips::DATA_BASE + 1] == 0x00 && mem[Mips::DATA_BASE + 2] == 0xA5,
+        ".hex: %s", err);
+  CHECK(!Mips::assemble(".data\n.hex 7F0\n", mem, sizeof(mem), prog, err, sizeof(err)), ".hex odd digits accepted");
   // Errors name the line.
   CHECK(!Mips::assemble("nop\n addi $t0, $t0, 40000\n", mem, sizeof(mem), prog, err, sizeof(err)) &&
             strncmp(err, "line 2:", 7) == 0, "range error: %s", err);

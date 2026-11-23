@@ -16,7 +16,8 @@
 //   - Pseudo-instructions: nop move li la b beqz bnez blt bgt ble bge not neg
 //     (blt/bgt/ble/bge use $at, like MARS)
 //   - Directives: .text .data .globl .eqv .word .half .byte .space .align, and .file NAME
-//     (restarts line numbering so errors read "NAME:line"; the build inserts it per .asm file)
+//     (restarts line numbering so errors read "NAME:line"; the build inserts it per .asm file),
+//     and .hex DIGITS (packed bytes: the build packs generated .byte tables this way)
 //   - Registers by name ($t0, $sp...) or number ($8), labels, '#' comments,
 //     immediates in decimal, hex (0x..), 'c' character, or a .eqv name, plus "NAME+n" / "NAME-n".
 // Not supported: delay slots (none are assumed, same as MARS's default), floating point,

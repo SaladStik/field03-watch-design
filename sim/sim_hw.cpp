@@ -14,6 +14,8 @@
 
 #include <Arduino.h>
 #include <Preferences.h>
+#include <WiFi.h>
+#include <esp_sntp.h>
 #include <Wire.h>
 
 #include "config.h"
@@ -99,6 +101,11 @@ size_t Preferences::getBytes(const char *key, void *v, size_t n) {
   if (it == gFlash.end() || it->second.size() > n) return 0;
   memcpy(v, it->second.data(), it->second.size());
   return it->second.size();
+}
+bool Preferences::remove(const char *key) {
+  const bool had = gFlash.erase(std::string(ns_) + "/" + key) > 0;
+  if (had) flashSave();
+  return had;
 }
 size_t Preferences::getBytesLength(const char *key) {
   auto it = gFlash.find(std::string(ns_) + "/" + key);
@@ -351,3 +358,82 @@ bool rawTransmit(const uint16_t *d, uint16_t count) {
   return true;
 }
 }  // namespace RfRadio
+
+// ---- Wi-Fi + SNTP ----
+WiFiClass WiFi;
+namespace {
+struct FakeNet { const char *ssid; int32_t rssi; bool secured; };
+const FakeNet kNets[] = {{"RetroNet", -48, true}, {"MIMIC-LAB", -61, true}, {"Coffee_Free", -72, false},
+                         {"Neighbour5G", -84, true}};
+constexpr int kNetCount = sizeof(kNets) / sizeof(kNets[0]);
+uint32_t gScanDoneMs = 0;
+bool gScanning = false;
+wl_status_t gWifiStatus = WL_DISCONNECTED;
+uint32_t gConnectDoneMs = 0;
+wl_status_t gConnectResult = WL_DISCONNECTED;
+uint32_t gNtpReadyMs = 0;
+bool gNtpStarted = false;
+}  // namespace
+
+bool WiFiClass::mode(int m) {
+  if (m == WIFI_OFF) gWifiStatus = WL_DISCONNECTED;
+  return true;
+}
+int16_t WiFiClass::scanNetworks(bool async) {
+  gScanning = true;
+  gScanDoneMs = millis() + 1200;
+  if (!async) {
+    while (millis() < gScanDoneMs) delay(10);
+    return scanComplete();
+  }
+  return WIFI_SCAN_RUNNING;
+}
+int16_t WiFiClass::scanComplete() {
+  if (!gScanning) return WIFI_SCAN_FAILED;
+  return millis() < gScanDoneMs ? WIFI_SCAN_RUNNING : kNetCount;
+}
+String WiFiClass::SSID(uint8_t i) { return i < kNetCount ? kNets[i].ssid : ""; }
+int32_t WiFiClass::RSSI(uint8_t i) { return i < kNetCount ? kNets[i].rssi : -127; }
+wifi_auth_mode_t WiFiClass::encryptionType(uint8_t i) {
+  return i < kNetCount && kNets[i].secured ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
+}
+wl_status_t WiFiClass::begin(const char *ssid, const char *pass) {
+  gConnectResult = WL_NO_SSID_AVAIL;
+  for (const FakeNet &n : kNets) {
+    if (strcmp(n.ssid, ssid) == 0) gConnectResult = (!n.secured || strlen(pass) >= 8) ? WL_CONNECTED : WL_CONNECT_FAILED;
+  }
+  Serial.printf("[sim] Wi-Fi: joining \"%s\" (%s)\n", ssid,
+                gConnectResult == WL_CONNECTED ? "will succeed" : "will fail");
+  gWifiStatus = WL_IDLE_STATUS;
+  gConnectDoneMs = millis() + 1500;
+  return gWifiStatus;
+}
+wl_status_t WiFiClass::status() {
+  if (gWifiStatus == WL_IDLE_STATUS && millis() >= gConnectDoneMs) gWifiStatus = gConnectResult;
+  return gWifiStatus;
+}
+bool WiFiClass::disconnect(bool) {
+  gWifiStatus = WL_DISCONNECTED;
+  return true;
+}
+
+void configTzTime(const char *tz, const char *, const char *, const char *) {
+  setenv("TZ", tz, 1);
+  tzset();
+  gNtpStarted = true;
+  gNtpReadyMs = millis() + 800;  // the "server" answers after a moment
+}
+void sntp_set_sync_mode(sntp_sync_mode_t) {}
+void sntp_set_sync_status(sntp_sync_status_t st) {
+  if (st == SNTP_SYNC_STATUS_RESET) gNtpStarted = false;
+}
+sntp_sync_status_t sntp_get_sync_status() {
+  if (!gNtpStarted || millis() < gNtpReadyMs) return SNTP_SYNC_STATUS_RESET;
+  gNtpStarted = false;  // reading "completed" resets it, like ESP-IDF
+  return SNTP_SYNC_STATUS_COMPLETED;
+}
+bool getLocalTime(struct tm *info, uint32_t) {
+  const time_t now = time(nullptr);
+  localtime_r(&now, info);
+  return true;
+}

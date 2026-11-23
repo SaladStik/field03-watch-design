@@ -19,4 +19,5 @@ struct IrSignal {
   // (the leading gap before the first mark is dropped).
   uint16_t rawTimings[IR_RAW_MAX] = {0};
   uint16_t rawLen = 0;
+  char name[SLOT_NAME_MAX + 1] = "";  // given when saved (keyboard), shown in the slot list
 };

@@ -17,6 +17,10 @@ int save(const IrSignal &sig) {
 
 bool used(int slot) { return slot >= 0 && slot < NUM_SLOTS && gSlots[slot].valid; }
 
+void rename(int slot, const char *name) {
+  if (used(slot)) snprintf(gSlots[slot].name, sizeof(gSlots[slot].name), "%s", name);
+}
+
 const IrSignal *get(int slot) { return used(slot) ? &gSlots[slot] : nullptr; }
 
 }  // namespace SignalStore

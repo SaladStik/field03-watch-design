@@ -5,6 +5,7 @@
 #include "controls.h"
 #include "display.h"
 #include "mips_vm.h"
+#include "net_time.h"
 #include "ir_transmitter.h"
 #include "rf_radio.h"
 #include "rf_settings.h"
@@ -22,7 +23,7 @@ bool screenOff = false;
 uint32_t lastInputMs = 0;
 
 // The loading screen: one line per real init step below, with its actual result.
-constexpr int BOOT_STEPS = 6;
+constexpr int BOOT_STEPS = 7;
 int gBootStep = 0;
 void bootStep(const char *name, const char *result) {
   Serial.printf("[boot] %s: %s\n", name, result);
@@ -56,6 +57,8 @@ void setup() {
   const bool radio = RfRadio::begin();
   RfRadio::standby();
   bootStep("CC1101 RADIO", radio ? "OK" : "NONE");
+  NetTime::begin();  // time zone; syncs in the background if a Wi-Fi network is saved
+  bootStep("WI-FI TIME", NetTime::hasNetwork() ? "SYNC" : "OFF");
 
   if (oledOk) {
     delay(LOAD_HOLD_MS);  // let "100%" register before the splash
@@ -76,12 +79,14 @@ void loop() {
   Clock::tick();
 
   // Input is handled even without a display, so serial logs still show events.
-  Ui::update();  // polls the IR receiver while recording; keeps running with the screen off
+  NetTime::update();  // Wi-Fi scan / time sync in progress, if any
+  // Background work (IR/RF capture, the timer) keeps running with the screen off.
+  const bool attention = Ui::update();
 
   const Controls::Event e = Controls::poll();
-  if (e != Controls::Event::None) lastInputMs = millis();
+  if (e != Controls::Event::None || attention || Ui::keepAwake()) lastInputMs = millis();
   if (screenOff) {
-    if (e != Controls::Event::None) {  // any input wakes the screen; that input does nothing else
+    if (e != Controls::Event::None || attention) {  // input wakes the screen and does nothing else
       Serial.println("[screen] wake");
       screenOff = false;
       Display::powerOn();

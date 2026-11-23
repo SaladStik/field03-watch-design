@@ -1,5 +1,5 @@
 # whale.asm - the home screen whale's animation, MIPS32. The frames are data generated from
-# the art (sprites_whale.asm, made by tools/make_sprites.py); this sequences them.
+# the art (sprites.asm, made by tools/make_sprites.py); this sequences them.
 #
 # Time is in ticks (the firmware passes millis() / WHALE_TICK_MS, 100 ms by default):
 #   breathing  upper body 1 px lower for half of every 16 ticks (tail stays planted)

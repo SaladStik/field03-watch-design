@@ -29,7 +29,7 @@ logo dropping in, `MIPS32 ONLINE`), then you see the watch face:
 MIMIC MK1
  10:08              <- large clock
 --------------------
-[IR]  RF   CLOCK
+[IR]  RF   (gear)
 SELECT TOOL
 ```
 
@@ -37,12 +37,37 @@ The colon blinks every second and the dotted line under the clock fills up as th
 The whale on the right (sunglasses, leather jacket) is just for style: he breathes, blows his
 spout and catches the light while you're on this screen.
 
-Rotate to move the highlight between **IR** (IR Tools), **RF** (RF Tools) and **CLOCK** (set the
-time), press to enter. Pressing the **Receive button** here starts receiving in the
+Rotate to move the highlight between **IR** (IR Tools), **RF** (RF Tools) and the **gear** (clock
+settings, stopwatch and timer), press to enter. Pressing the **Receive button** here starts receiving in the
 highlighted mode directly.
 
 If a module is missing (for example no CC1101), the menus still open. Only the screens that need
 that module report a problem.
+
+### The keyboard
+
+Anything you type (recording names, the Wi-Fi password) uses the on-screen keyboard:
+
+```
+NAME RECORDING
+Living TV_
+1 2 3 4 5 6 7 8 9 0
+q w e r t y u i o p
+a s d f g h j k l ;
+z x c v b n m , . -
+ Aa  #+  spc  <-  OK
+```
+
+- **Rotate** to move the highlight key by key (it runs on from one row to the next and wraps).
+  Spin faster to move faster.
+- **Press** to type the highlighted key.
+- **Aa** switches upper / lower case, **#+** switches to symbols (and back), **spc** is a space,
+  **<-** deletes the last character and **OK** finishes.
+- Shortcuts: the **Receive button** deletes, the **Transmit button** is OK.
+- Deleting with nothing typed cancels and goes back.
+
+When the keyboard opens with a suggestion already filled in, **OK** is highlighted, so one press
+accepts it.
 
 ### Screen sleep
 
@@ -62,9 +87,14 @@ background work keep running while it is off. The timeout is `SCREEN_IDLE_MS` in
 3. The screen shows `SIGNAL DETECTED` with the protocol and the address and command. For a remote
    the firmware cannot name, it shows `Protocol: RAW` and a pulse count instead.
 4. Rotate to **Save** or **Retry** and press.
-   - **Save** stores it in the next free slot and puts the cursor on it.
+   - **Save** opens the keyboard to name the recording (up to 12 characters). A name is
+     suggested, such as `NEC 10` (protocol and command): press **OK** to keep it, or type your
+     own, like `Living TV`. It is stored in the next free slot and the cursor lands on it.
    - **Retry** listens again.
 5. Choose **Cancel** while waiting to go back without saving.
+
+Saved slots show their names (`1 Living TV`). Open one for **[Send] [Rename] [Back]**: **Rename**
+opens the keyboard with the current name.
 
 Only the first signal is taken, so holding the remote button cannot create extra recordings.
 
@@ -151,9 +181,10 @@ Notes:
 
 ### Saved Signals
 
-Shows the five RF slots, for example `Slot 1: 433.9 PKT` or `Slot 2: 315.0 OOK`. Press a slot to
-see its details (frequency, modulation, length or pulses, RSSI, recording number) and **[Send]**
-or **[Back]**. An empty slot says `No signal saved`.
+Shows the five RF slots by name, for example `1 Garage` or `2 PKT 433.92` (saving an RF capture
+opens the keyboard just like IR, suggesting the kind and frequency). Press a slot to see its
+details (frequency, modulation, length or pulses, RSSI, recording number) and
+**[Send] [Rename] [Back]**. An empty slot says `No signal saved`.
 
 ### Transmit
 
@@ -191,7 +222,35 @@ Raw OOK Mode always uses OOK regardless of the Mod setting.
 There are five RF slots, separate from the IR ones. When all five are full, the next recording
 replaces the oldest RF one. RF recordings are kept in RAM only, so they are lost on reboot.
 
-## 5. Quick reference
+## 5. Clock, Wi-Fi time, stopwatch and timer
+
+The **gear** on the home screen opens the **CLOCK** menu:
+
+| Item | What it does |
+|---|---|
+| Stopwatch | Start / stop / reset, with hundredths. Keeps running if you leave the screen (`*` in the menu). |
+| Timer | Count down from a time you set (up to 99:59). Keeps running in the background (`*`). |
+| Set Time | Set hours and minutes by hand. Shows `(synced)` while the clock follows Wi-Fi time. |
+| TZ | Your time zone, including daylight saving. Changing it updates a synced clock at once. **Mountain** is the usual MST/MDT rule; **Mountain (AB)** is Alberta, which stays on UTC-6 year-round from 1 Nov 2026. |
+| Wi-Fi | Scan for networks and join one (open networks join straight away; others ask for the password on the keyboard). `*` marks secured networks; the number is the signal strength. **Rescan**, **Forget saved** and **Back** are at the end of the list. |
+| Sync Now | Join the saved network, get the time over the internet (NTP), then switch Wi-Fi off. |
+
+**Wi-Fi time.** A sync sets the clock to the second: it waits for the time server's actual reply
+and applies it immediately. After a successful sync the network is saved, every boot syncs again in the
+background, and it re-syncs on its own every 6 hours (the ESP32's clock drifts a second or two a
+day). Wi-Fi is only on during a sync (`WI-FI TIME....SYNC` on the loading screen). Until a
+sync succeeds after power-up the clock free-runs from the last time it knew (there is no clock
+battery). `SYNC FAILED` says why: `Wrong password?`, `Network not found`, `Could not connect` or
+`No time server reply`.
+
+**Stopwatch / timer screens.** Rotate between the buttons at the bottom and press:
+- Stopwatch: **GO / STOP**, **RESET**, **BACK**.
+- Timer: **GO / PAUSE**, **SET** (minutes, then seconds), **BACK**.
+
+When the timer reaches zero the screen flashes `TIME IS UP` (and wakes up if it was asleep) until
+you press anything.
+
+## 6. Quick reference
 
 | Where | Encoder press | Receive button | Transmit button |
 |---|---|---|---|
@@ -207,7 +266,7 @@ replaces the oldest RF one. RF recordings are kept in RAM only, so they are lost
 | Scan stopped | Use or Back | Restart | Nothing |
 | Editor | Done | Nothing | Nothing |
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 | Problem | Try |
 |---|---|
@@ -224,7 +283,7 @@ The serial monitor (`pio device monitor`) prints detailed information for every 
 `[ir]`, `[tx]`, `[rf]`, `[scan]`, `[cfg]`, `[ui]` and `[ctrl]`. It is the first place to look when
 something does not behave as expected.
 
-## 7. Limits
+## 8. Limits
 
 - Recordings (IR and RF) are not saved across reboots. RF settings are.
 - It does not decode arbitrary RF protocols and cannot replay rolling-code or encrypted remotes.

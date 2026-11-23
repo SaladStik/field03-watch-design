@@ -401,6 +401,16 @@ bool directive(Ctx &c, const std::string &d, const std::string &rest, const std:
     c.eqv.push_back({name, (uint32_t)v});
     return true;
   }
+  if (d == ".hex") {  // ".hex 7F00A5": packed bytes (tools/embed_asm.py writes these)
+    const std::string h = trim(rest);
+    if (h.empty() || h.size() % 2) return fail(c, ".hex needs an even number of hex digits");
+    for (size_t i = 0; i < h.size(); i += 2) {
+      if (!isxdigit((unsigned char)h[i]) || !isxdigit((unsigned char)h[i + 1])) return fail(c, "bad .hex digit");
+      const uint8_t b = (uint8_t)strtoul(h.substr(i, 2).c_str(), nullptr, 16);
+      if (!emitBytes(c, &b, 1)) return false;
+    }
+    return true;
+  }
   if (d == ".word" || d == ".half" || d == ".byte") {
     const uint32_t size = d == ".word" ? 4 : d == ".half" ? 2 : 1;
     if (a.empty()) return fail(c, "%s needs at least one value", d.c_str());

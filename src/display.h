@@ -28,6 +28,21 @@ void powerOn();
 // a warp into the sun and a CRT power-on (fx_transition in asm/boot.asm).
 void playBoot(const char *title, const char *status);
 
+// Tab label that draws the gear icon instead of text (drawHome / drawChrono tab rows).
+constexpr const char *ICON_GEAR = "\x01";
+
+// Stopwatch / timer screen: title, big "MM:SS" with a smaller suffix after it (".cc", ":ss" or
+// ""), a progress bar at barNum / barDen (barDen 0 = empty), a row of tab buttons with
+// `selected` inverted, and a hint line. `flash` inverts the whole screen (timer alarm).
+void drawChrono(const char *title, const char *big, const char *small, uint32_t barNum, uint32_t barDen,
+                const char *const *tabs, int count, int selected, const char *hint, bool flash);
+
+// On-screen keyboard: the text typed so far (with a cursor), 4 rows of 10 character keys
+// (`keys`, 40 chars) and a row of 5 special keys (`special` labels); key `sel` (0-44) is
+// highlighted.
+void drawKeyboard(const char *title, const char *text, const char *keys, const char *const *special,
+                  int sel, bool cursorOn);
+
 // Watch-face home screen: title top-left, large clock, a rule, a row of tool tabs with the
 // selected one inverted, a prompt line underneath, and the animated whale on the right.
 // `clock` is "HH:MM"; `second` drives the blinking colon and the seconds bar; `tick` (in
@@ -47,9 +62,9 @@ void drawReceiverError(const char *message, const char *detail, int sel);
 // the most recent rejected attempt, if any.
 void drawRawWaiting(const char *freqLine, const char *activityLine, const char *lastLine);
 
-// Title + three text lines + one or two bottom buttons (signal/packet summaries).
+// Title + three text lines + one to three bottom buttons (signal/packet summaries).
 void drawSignal(const char *title, const char *line1, const char *line2, const char *line3,
-                const char *btnA, const char *btnB, int sel);
+                const char *btnA, const char *btnB, int sel, const char *btnC = nullptr);
 
 void drawTransmitting(const char *what);
 

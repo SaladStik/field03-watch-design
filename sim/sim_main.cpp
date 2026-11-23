@@ -15,6 +15,8 @@
 //   3                    3   OOK remote arrives (RF receive, Raw OOK Mode)
 //   4                    4   OOK noise burst (should be rejected)
 //   S                        save screenshot.bmp
+//   F                        toggle fullscreen (or start with --fullscreen)
+//   Esc                      leave fullscreen, then quit
 //                        w   (script) wait 0.5 s
 #include <SDL.h>
 #include <string.h>
@@ -110,13 +112,14 @@ int headless(const char *keys, const char *shot) {
   return shot && !saveBmp(shot) ? 1 : 0;
 }
 
-int interactive() {
+int interactive(bool fullscreen) {
   if (SDL_Init(SDL_INIT_VIDEO) != 0) {
     fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
     return 1;
   }
   SDL_Window *win = SDL_CreateWindow("MIMIC MK1 (sim)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                     Sim::W * SCALE, Sim::H * SCALE, SDL_WINDOW_RESIZABLE);
+                                     Sim::W * SCALE, Sim::H * SCALE,
+                                     SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
   SDL_Renderer *ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_PRESENTVSYNC);
   SDL_Texture *tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, Sim::W, Sim::H);
   if (!win || !ren || !tex) {
@@ -127,7 +130,8 @@ int interactive() {
   gTex = tex;
   SDL_RenderSetLogicalSize(ren, Sim::W, Sim::H);
   SDL_RenderSetIntegerScale(ren, SDL_TRUE);
-  puts("[sim] arrows/wheel rotate, Enter press, R/T buttons, 1 IR, 2 RF packet, 3 OOK, 4 noise, S screenshot");
+  puts("[sim] arrows/wheel rotate, Enter press, R/T buttons, 1 IR, 2 RF packet, 3 OOK, 4 noise, S screenshot,"
+       " F fullscreen, Esc quit");
 
   setup();
   for (bool running = true; running;) {
@@ -137,7 +141,14 @@ int interactive() {
       if (e.type == SDL_MOUSEWHEEL && e.wheel.y) scriptKey(e.wheel.y > 0 ? 'u' : 'd');
       if (e.type != SDL_KEYDOWN) continue;
       switch (e.key.keysym.sym) {
-        case SDLK_ESCAPE: running = false; break;
+        case SDLK_ESCAPE:  // leaves fullscreen first, so one stray press doesn't quit
+          if (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP) SDL_SetWindowFullscreen(win, 0);
+          else running = false;
+          break;
+        case SDLK_f:
+          SDL_SetWindowFullscreen(win, (SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP)
+                                           ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+          break;
         case SDLK_UP: case SDLK_LEFT: scriptKey('u'); break;
         case SDLK_DOWN: case SDLK_RIGHT: scriptKey('d'); break;
         case SDLK_RETURN: case SDLK_SPACE: scriptKey('p'); break;
@@ -151,7 +162,8 @@ int interactive() {
       }
     }
     loop();
-    present();  // vsync paces the loop
+    present();
+    SDL_Delay(1);  // vsync alone doesn't pace a hidden/occluded window on macOS: don't spin a core
   }
   gRen = nullptr;
   SDL_Quit();
@@ -171,12 +183,20 @@ void Sim::showFrame(const uint8_t *px) {
 
 int main(int argc, char **argv) {
   const char *keys = nullptr, *shot = nullptr;
+  bool fullscreen = false;
+  for (int i = 1; i < argc; i++) {
+    if (!strcmp(argv[i], "--fullscreen")) fullscreen = true;
+  }
   for (int i = 1; i + 1 < argc; i += 2) {
+    if (!strcmp(argv[i], "--fullscreen")) {
+      i--;  // a flag, not a pair
+      continue;
+    }
     if (!strcmp(argv[i], "--keys")) keys = argv[i + 1];
     else if (!strcmp(argv[i], "--shot")) shot = argv[i + 1];
     else if (!strcmp(argv[i], "--frames")) gFramesPrefix = argv[i + 1];
   }
   setvbuf(stdout, nullptr, _IOLBF, 0);
   if (keys || shot || gFramesPrefix) return headless(keys ? keys : "", shot);
-  return interactive();
+  return interactive(fullscreen);
 }

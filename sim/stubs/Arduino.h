@@ -7,16 +7,22 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <string>
+
 #include "Print.h"
 
 typedef uint8_t byte;
 
-// Only declared so Adafruit GFX's getTextBounds() overloads compile; the firmware uses char*.
+// Just enough of Arduino's String for WiFi.SSID() and Adafruit GFX's overloads.
 class __FlashStringHelper;
 class String {
  public:
-  const char *c_str() const { return ""; }
-  unsigned length() const { return 0; }
+  String(const char *s = "") : s_(s ? s : "") {}
+  const char *c_str() const { return s_.c_str(); }
+  unsigned length() const { return (unsigned)s_.size(); }
+
+ private:
+  std::string s_;
 };
 typedef bool boolean;
 
