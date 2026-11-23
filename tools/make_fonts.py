@@ -134,6 +134,10 @@ def emit(path, label, header_comment, glyphs, first, count, rows, gap):
     print("wrote", os.path.relpath(path, ROOT))
 
 
+BIG_STRIPES = {15, 18, 20}  # rows cut out of the clock digits: the logo's / sun's 80s stripes,
+                            # getting closer together towards the bottom
+
+
 def big_digits():
     from PIL import Image, ImageDraw, ImageFont
 
@@ -157,7 +161,8 @@ def big_digits():
             x0 -= (digit_w - width) // 2
             width = digit_w
         on = lambda x, y: 0 <= x0 + x < 40 and px[x0 + x, top + y] >= 128  # noqa: E731
-        glyphs[ch] = ["".join("#" if on(x, y) else "." for x in range(width)) for y in range(rows)]
+        glyphs[ch] = ["".join("#" if on(x, y) and y not in BIG_STRIPES else "." for x in range(width))
+                      for y in range(rows)]
     return glyphs
 
 

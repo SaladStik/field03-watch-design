@@ -406,3 +406,97 @@ gfw_first:
         b     gfw_char
 gfw_done:
         jr    $ra
+
+# ---------------------------------------------------------------------------------------------
+# void gfx_bitmap(x $a0, y $a1, bitmap* $a2, color $a3)
+# 1-bit bitmap: width byte, bytes-per-column byte, then the columns (bit 0 = top row). Only set
+# bits are drawn (in `color`), so it can be layered over anything.
+# ---------------------------------------------------------------------------------------------
+gfx_bitmap:
+        addiu $sp, $sp, -40
+        sw    $ra, 36($sp)
+        sw    $s0, 32($sp)
+        sw    $s1, 28($sp)
+        sw    $s2, 24($sp)
+        sw    $s3, 20($sp)
+        sw    $s4, 16($sp)
+        sw    $s5, 12($sp)
+        sw    $s6, 8($sp)
+        sw    $s7, 4($sp)
+        move  $s0, $a0                # x of the current column
+        move  $s1, $a1                # y (top)
+        move  $s3, $a3                # color
+        lbu   $s4, 0($a2)             # columns left
+        lbu   $s5, 1($a2)             # bytes per column
+        addiu $s2, $a2, 2             # -> current column's first byte
+gbm_col:
+        beqz  $s4, gbm_done
+        move  $s6, $zero              # byte k of this column
+gbm_byte:
+        beq   $s6, $s5, gbm_next_col
+        addu  $t0, $s2, $s6
+        lbu   $s7, 0($t0)             # 8 rows, bit 0 = row 8k
+        sll   $t9, $s6, 3             # row of bit 0 (gfx_pixel keeps $t9)
+gbm_bit:
+        beqz  $s7, gbm_next_byte      # no more set bits in this byte
+        andi  $t0, $s7, 1
+        beqz  $t0, gbm_skip
+        move  $a0, $s0
+        addu  $a1, $s1, $t9
+        move  $a2, $s3
+        jal   gfx_pixel
+gbm_skip:
+        srl   $s7, $s7, 1
+        addiu $t9, $t9, 1
+        b     gbm_bit
+gbm_next_byte:
+        addiu $s6, $s6, 1
+        b     gbm_byte
+gbm_next_col:
+        addu  $s2, $s2, $s5
+        addiu $s0, $s0, 1
+        addiu $s4, $s4, -1
+        b     gbm_col
+gbm_done:
+        lw    $ra, 36($sp)
+        lw    $s0, 32($sp)
+        lw    $s1, 28($sp)
+        lw    $s2, 24($sp)
+        lw    $s3, 20($sp)
+        lw    $s4, 16($sp)
+        lw    $s5, 12($sp)
+        lw    $s6, 8($sp)
+        lw    $s7, 4($sp)
+        addiu $sp, $sp, 40
+        jr    $ra
+
+# ---------------------------------------------------------------------------------------------
+# void gfx_dotted_hline(x $a0, y $a1, w $a2, color $a3): every other pixel of a horizontal line,
+# on even screen columns (so the dots stay put however the line's start moves).
+# ---------------------------------------------------------------------------------------------
+gfx_dotted_hline:
+        addiu $sp, $sp, -32
+        sw    $ra, 28($sp)
+        sw    $s0, 24($sp)
+        sw    $s1, 20($sp)
+        addu  $s1, $a0, $a2           # end x (exclusive)
+        addiu $s0, $a0, 1
+        li    $t0, -2
+        and   $s0, $s0, $t0           # first even x >= start
+        move  $t9, $a1                # y (kept: gfx_pixel only touches $t0-$t3)
+        move  $t8, $a3                # color
+gdh_loop:
+        slt   $t0, $s0, $s1
+        beqz  $t0, gdh_done
+        move  $a0, $s0
+        move  $a1, $t9
+        move  $a2, $t8
+        jal   gfx_pixel
+        addiu $s0, $s0, 2
+        b     gdh_loop
+gdh_done:
+        lw    $ra, 28($sp)
+        lw    $s0, 24($sp)
+        lw    $s1, 20($sp)
+        addiu $sp, $sp, 32
+        jr    $ra

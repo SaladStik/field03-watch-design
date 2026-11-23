@@ -40,6 +40,11 @@ int fontText(int x, int y, const char *s, uint8_t color, const char *font) {
   return (int)newX;
 }
 
+void whale(int x, int y, uint32_t tick) {
+  uint32_t r;
+  Mips::call("whale_draw", {(uint32_t)x, (uint32_t)y, tick}, r);
+}
+
 void loadFrame(int pct, const char *lines, size_t bytes, int count, int t) {
   const uint32_t p = Mips::put(lines, bytes);
   uint32_t r;
@@ -51,6 +56,32 @@ void bootFrame(int t, const char *title, const char *status) {
   const uint32_t pStatus = Mips::put(status, strlen(status) + 1);
   uint32_t r;
   if (pTitle && pStatus) Mips::call("boot_frame", {(uint32_t)t, pTitle, pStatus}, r);
+}
+
+void fxSave() {
+  uint32_t r;
+  Mips::call("fx_save", {}, r);
+}
+
+bool fxTransition(int k, const char *title) {
+  const uint32_t p = Mips::put(title, strlen(title) + 1);
+  uint32_t more = 0;
+  return p && Mips::call("fx_transition", {(uint32_t)k, p}, more) && more;
+}
+
+bool fxPowerOff(int n) {
+  uint32_t more = 0;
+  return Mips::call("fx_power_off", {(uint32_t)n}, more) && more;
+}
+
+bool fxPowerOn(int n) {
+  uint32_t more = 0;
+  return Mips::call("fx_power_on", {(uint32_t)n}, more) && more;
+}
+
+void dottedHLine(int x, int y, int w, uint8_t color) {
+  uint32_t r;
+  Mips::call("gfx_dotted_hline", {(uint32_t)x, (uint32_t)y, (uint32_t)w, color}, r);
 }
 
 void copyFrame(uint8_t *dst) {

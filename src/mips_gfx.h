@@ -25,12 +25,28 @@ constexpr const char *FONT_RETRO = "font_retro";  // 80s slanted, striped logo f
 // Draws `text` in one of those fonts (characters it lacks are skipped); returns the x after it.
 int fontText(int x, int y, const char *text, uint8_t color, const char *font);
 
+// Every other pixel of a horizontal line (on even columns).
+void dottedHLine(int x, int y, int w, uint8_t color);
+
+// The home-screen whale (asm/whale.asm) with his canvas' top-left at (x, y), at animation `tick`.
+void whale(int x, int y, uint32_t tick);
+
 // Loading screen (load_frame in asm/boot.asm): `count` 0-terminated lines packed into `lines`
 // (`bytes` long), a progress bar at `pct` (0-100); `t` animates the bar's stripes.
 void loadFrame(int pct, const char *lines, size_t bytes, int count, int t);
 
 // Draws frame `t` (0, 1, 2...) of the boot animation (asm/boot.asm).
 void bootFrame(int t, const char *title, const char *status);
+
+// Boot -> main menu transition (fx_* in asm/boot.asm): fxSave() keeps the new screen, then
+// fxTransition(k, title) for k = 0, 1, 2... draws each frame until it returns false.
+void fxSave();
+bool fxTransition(int k, const char *title);
+
+// Screen sleep (asm/boot.asm): after fxSave(), fxPowerOff(n) / fxPowerOn(n) for n = 0, 1, 2...
+// draw the CRT switch-off / switch-on of the saved screen until they return false.
+bool fxPowerOff(int n);
+bool fxPowerOn(int n);
 
 // Copies the finished framebuffer out of emulator memory.
 void copyFrame(uint8_t *dst);

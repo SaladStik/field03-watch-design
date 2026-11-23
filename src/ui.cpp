@@ -661,9 +661,9 @@ void invalidate() { gDirty = true; }
 
 void update() {
   if (gScreen == Screen::MainMenu) {
-    // Redraw roughly once a second so the clock in the footer visibly ticks while idle here.
+    // Redraw every whale animation step (which also keeps the clock current).
     static uint32_t lastClockDrawMs = 0;
-    if (millis() - lastClockDrawMs >= 1000) {
+    if (millis() - lastClockDrawMs >= WHALE_TICK_MS) {
       lastClockDrawMs = millis();
       gDirty = true;
     }
@@ -900,7 +900,8 @@ void render() {
         static const char *const kTabs[] = {"IR", "RF", "CLOCK"};  // same order as listLabel()
         char clockStr[6];
         Clock::format(clockStr, sizeof(clockStr));
-        Display::drawHome(FW_TITLE, clockStr, kTabs, 3, m.sel, "SELECT TOOL");
+        Display::drawHome(FW_TITLE, clockStr, Clock::second(), kTabs, 3, m.sel, "SELECT TOOL",
+                          millis() / WHALE_TICK_MS);
       } else {
         Display::drawList(listTitle(gScreen), labels, n, m.sel, m.top, nullptr);
       }

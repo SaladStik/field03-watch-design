@@ -1,5 +1,6 @@
-# boot.asm - boot screens, MIPS32: the BIOS-style loading screen (load_frame, at the end of this
-# file) and the animated 80s splash (boot_frame). Splash timeline (frame t):
+# boot.asm - boot screens, MIPS32: the BIOS-style loading screen (load_frame), the animated 80s
+# splash (boot_frame) and the warp + CRT power-on transition into the main menu (fx_transition).
+# Splash timeline (frame t):
 #   0-16   a striped synthwave sun rises over a scrolling perspective grid; stars twinkle
 #   0-8    the logo drops in from the top; the whole screen flashes inverted as it lands
 #   12-24  a chrome glint sweeps across the logo
@@ -54,6 +55,7 @@ boot_frame:
         move  $a0, $zero
 bf_sun:
         addiu $a0, $a0, HORIZON
+        li    $a1, SUN_R
         jal   boot_sun
 
         # Grid: horizontal lines scroll towards the viewer, one step per frame (5-step cycle).
@@ -143,7 +145,7 @@ bf_done:
         jr    $ra
 
 # ---------------------------------------------------------------------------------------------
-# void boot_sun(cy $a0): filled sun of radius SUN_R centred at (64, cy), only the part above
+# void boot_sun(cy $a0, r $a1): filled sun of radius r centred at (64, cy), only the part above
 # the horizon, with horizontal gaps that get thicker towards its lower edge (synthwave style).
 # ---------------------------------------------------------------------------------------------
 boot_sun:
@@ -152,11 +154,12 @@ boot_sun:
         sw    $s0, 32($sp)
         sw    $s1, 28($sp)
         sw    $s2, 24($sp)
+        sw    $s3, 20($sp)
         li    $t0, 1
         sw    $t0, 16($sp)            # colour for gfx_fill_rect
         move  $s0, $a0                # cy
-        li    $s1, SUN_R
-        subu  $s1, $zero, $s1         # dy = -R .. -1 (upper half only)
+        move  $s3, $a1                # r
+        subu  $s1, $zero, $s3         # dy = -r .. -1 (upper half only)
 bs_row:
         bgez  $s1, bs_done
         addu  $s2, $s0, $s1           # y = cy + dy
@@ -175,9 +178,8 @@ bs_row:
         li    $t3, 2
         beq   $t2, $t3, bs_next       # ...doubled near the bottom
 bs_draw:
-        mul   $t0, $s1, $s1           # half-width w: largest with w*w + dy*dy <= R*R
-        li    $t1, SUN_R
-        mul   $t1, $t1, $t1
+        mul   $t0, $s1, $s1           # half-width w: largest with w*w + dy*dy <= r*r
+        mul   $t1, $s3, $s3
         subu  $t1, $t1, $t0           # R*R - dy*dy
         move  $t2, $zero
 bs_w:
@@ -203,6 +205,7 @@ bs_done:
         lw    $s0, 32($sp)
         lw    $s1, 28($sp)
         lw    $s2, 24($sp)
+        lw    $s3, 20($sp)
         addiu $sp, $sp, 40
         jr    $ra
 
@@ -548,4 +551,293 @@ lf_digit:
         lw    $s4, 24($sp)
         lw    $s5, 20($sp)
         addiu $sp, $sp, 48
+        jr    $ra
+
+# =============================================================================================
+# Boot -> main menu transition. fx_transition(k) draws frame k and returns 0 once it is over:
+#   WARP   0-13   the camera flies into the scene: the grid speeds up, the sun swells to fill
+#                 the screen, the logo shoots up off the top
+#   FLASH 14-15   white
+#   CRT   16-24   the new screen switches on like a CRT: a bright beam across the middle opens
+#                 up to full height, its edges glowing as they sweep outward
+# The new screen must be saved first with fx_save. The same CRT effects switch the screen off and
+# on when it idles (fx_power_off / fx_power_on, at the end of this file).
+# =============================================================================================
+        .eqv WARP_FRAMES 14
+        .eqv FLASH_END 16             # WARP_FRAMES + 2 white frames
+        .eqv CRT_FRAMES 9
+
+        .data
+        .align 2
+fx_to:
+        .space 1024                   # the new screen (OLED_W * OLED_H / 8)
+crt_heights:
+        .byte 1, 2, 4, 8, 14, 24, 38, 54, 64    # visible height per CRT frame
+
+        .text
+
+# ---------------------------------------------------------------------------------------------
+# void fx_save(): copies the framebuffer into fx_to. Leaf routine.
+# ---------------------------------------------------------------------------------------------
+fx_save:
+        la    $t0, framebuffer
+        la    $t1, fx_to
+        addiu $t2, $t0, 1024
+fxs_loop:
+        lw    $t3, 0($t0)
+        sw    $t3, 0($t1)
+        addiu $t0, $t0, 4
+        addiu $t1, $t1, 4
+        bne   $t0, $t2, fxs_loop
+        jr    $ra
+
+# ---------------------------------------------------------------------------------------------
+# int fx_transition(k $a0, title* $a1): frame k of the transition; returns 1, or 0 when done.
+# ---------------------------------------------------------------------------------------------
+fx_transition:
+        addiu $sp, $sp, -40
+        sw    $ra, 36($sp)
+        sw    $s0, 32($sp)
+        sw    $s1, 28($sp)
+        sw    $s2, 24($sp)
+        move  $s0, $a0                # k
+        move  $s1, $a1                # title
+        sltiu $t0, $s0, WARP_FRAMES
+        beqz  $t0, fxt_flash
+
+        # ---- warp ----
+        jal   gfx_clear
+        mul   $s2, $s0, $s0           # k*k: everything accelerates
+        srl   $a1, $s2, 1
+        addiu $a1, $a1, SUN_R         # sun radius = SUN_R + k*k/2
+        li    $a0, HORIZON
+        jal   boot_sun
+        addiu $t0, $s0, 3
+        mul   $t0, $t0, $s0
+        srl   $t0, $t0, 1             # distance travelled ~ k*(k+3)/2
+        li    $t1, 5
+        divu  $t0, $t1
+        mfhi  $a0                     # grid phase
+        jal   boot_grid
+        move  $a0, $s1                # logo, flying up 1, 2, 3... px per frame
+        la    $a1, font_retro
+        jal   gfx_font_width
+        li    $a0, OLED_W
+        subu  $a0, $a0, $v0
+        sra   $a0, $a0, 1
+        addiu $t0, $s0, 1
+        mul   $t0, $t0, $s0
+        srl   $t0, $t0, 1
+        li    $a1, LOGO_Y
+        subu  $a1, $a1, $t0           # y = LOGO_Y - k*(k+1)/2
+        move  $a2, $s1
+        li    $a3, 2                  # inverted, so it stays visible over the swelling sun
+        la    $t0, font_retro
+        sw    $t0, 16($sp)
+        jal   gfx_font_text
+        b     fxt_more
+
+fxt_flash:
+        sltiu $t0, $s0, FLASH_END
+        beqz  $t0, fxt_crt
+        move  $a0, $zero
+        move  $a1, $zero
+        li    $a2, OLED_W
+        li    $a3, OLED_H
+        li    $t0, 1
+        sw    $t0, 16($sp)
+        jal   gfx_fill_rect
+        b     fxt_more
+
+fxt_crt:
+        addiu $a0, $s0, -FLASH_END
+        sltiu $t0, $a0, CRT_FRAMES
+        beqz  $t0, fxt_over
+        jal   crt_on
+fxt_more:
+        li    $v0, 1
+        b     fxt_ret
+fxt_over:
+        move  $v0, $zero
+fxt_ret:
+        lw    $ra, 36($sp)
+        lw    $s0, 32($sp)
+        lw    $s1, 28($sp)
+        lw    $s2, 24($sp)
+        addiu $sp, $sp, 40
+        jr    $ra
+
+# ---------------------------------------------------------------------------------------------
+# void crt_on(n $a0): CRT power-on frame n: crt_band(crt_heights[n]).
+# ---------------------------------------------------------------------------------------------
+crt_on:
+        la    $t0, crt_heights
+        addu  $t0, $t0, $a0
+        lbu   $a0, 0($t0)
+        j     crt_band                # tail call: crt_band returns straight to our caller
+
+# ---------------------------------------------------------------------------------------------
+# void crt_band(h $a0): fx_to squeezed vertically into a band of height h (1-64) centred on the
+# screen (nearest-row scaling), with a lit line just above and below the band unless it is full
+# height (the CRT beam's glowing edges).
+# ---------------------------------------------------------------------------------------------
+crt_band:
+        addiu $sp, $sp, -40
+        sw    $ra, 36($sp)
+        sw    $s0, 32($sp)
+        sw    $s1, 28($sp)
+        sw    $s2, 24($sp)
+        sw    $s3, 20($sp)
+        move  $s0, $a0                # h
+        jal   gfx_clear
+        li    $s1, OLED_H
+        subu  $s1, $s1, $s0
+        sra   $s1, $s1, 1             # top = (64 - h) / 2
+        move  $s2, $zero              # row within the band
+crt_row:
+        beq   $s2, $s0, crt_edges
+        li    $t0, OLED_H
+        mul   $t0, $t0, $s2
+        divu  $t0, $s0
+        mflo  $t0                     # source row = row * 64 / h
+        srl   $t1, $t0, 3
+        sll   $t1, $t1, 7
+        la    $t2, fx_to
+        addu  $t1, $t1, $t2           # source page start
+        andi  $t2, $t0, 7             # source bit
+        addu  $t3, $s1, $s2           # destination row
+        srl   $t4, $t3, 3
+        sll   $t4, $t4, 7
+        la    $t5, framebuffer
+        addu  $t4, $t4, $t5           # destination page start
+        andi  $t5, $t3, 7
+        li    $t6, 1
+        sllv  $t6, $t6, $t5           # destination bit mask
+        move  $t7, $zero              # x
+crt_px:
+        li    $t8, OLED_W
+        beq   $t7, $t8, crt_row_done
+        addu  $t8, $t1, $t7
+        lbu   $t8, 0($t8)
+        srlv  $t8, $t8, $t2
+        andi  $t8, $t8, 1
+        beqz  $t8, crt_px_next
+        addu  $t8, $t4, $t7
+        lbu   $t9, 0($t8)
+        or    $t9, $t9, $t6
+        sb    $t9, 0($t8)
+crt_px_next:
+        addiu $t7, $t7, 1
+        b     crt_px
+crt_row_done:
+        addiu $s2, $s2, 1
+        b     crt_row
+crt_edges:
+        li    $t0, OLED_H
+        beq   $s0, $t0, crt_done      # fully open: no beam edges
+        li    $t0, 1
+        sw    $t0, 16($sp)
+        move  $a0, $zero              # glowing line above the band...
+        addiu $a1, $s1, -1
+        li    $a2, OLED_W
+        li    $a3, 1
+        jal   gfx_fill_rect
+        move  $a0, $zero              # ...and below it
+        addu  $a1, $s1, $s0
+        li    $a2, OLED_W
+        li    $a3, 1
+        jal   gfx_fill_rect
+crt_done:
+        lw    $ra, 36($sp)
+        lw    $s0, 32($sp)
+        lw    $s1, 28($sp)
+        lw    $s2, 24($sp)
+        lw    $s3, 20($sp)
+        addiu $sp, $sp, 40
+        jr    $ra
+
+# =============================================================================================
+# Screen sleep: CRT switch-off and switch-on of whatever fx_save captured.
+# =============================================================================================
+        .eqv OFF_SQUASH 6             # frames squashing the picture into a line
+        .eqv OFF_FRAMES 13            # total, ending on a black screen
+        .eqv MID_ROW 31               # OLED_H / 2 - 1: the row the picture collapses onto
+
+        .data
+off_heights:
+        .byte 48, 30, 16, 7, 3, 1     # picture height per squash frame
+off_line:
+        .byte 112, 80, 44, 16         # then the bright line's width per frame...
+        .byte 3, 2                    # ...down to a dot (flaring 3x3 once), then black
+
+        .text
+
+# ---------------------------------------------------------------------------------------------
+# int fx_power_off(n $a0): frame n of the switch-off; returns 1, or 0 when it is over (the
+# screen is left black).
+# ---------------------------------------------------------------------------------------------
+fx_power_off:
+        addiu $sp, $sp, -32
+        sw    $ra, 28($sp)
+        sw    $s0, 24($sp)
+        move  $s0, $a0
+        sltiu $t0, $s0, OFF_SQUASH
+        beqz  $t0, fpo_line
+        la    $t0, off_heights        # 1) the picture squashes into a bright line
+        addu  $t0, $t0, $s0
+        lbu   $a0, 0($t0)
+        jal   crt_band
+        b     fpo_more
+fpo_line:
+        sltiu $t0, $s0, OFF_FRAMES-1
+        beqz  $t0, fpo_last
+        jal   gfx_clear               # 2) the line shrinks to the centre, then a dot
+        la    $t0, off_line
+        addu  $t0, $t0, $s0
+        lbu   $a2, -OFF_SQUASH($t0)   # width
+        li    $a0, OLED_W
+        subu  $a0, $a0, $a2
+        sra   $a0, $a0, 1
+        li    $a1, MID_ROW
+        li    $a3, 1
+        li    $t0, 1
+        sw    $t0, 16($sp)
+        li    $t1, 3
+        bne   $a2, $t1, fpo_draw
+        li    $a3, 3                  # the dot flares to 3x3 for a frame
+        addiu $a1, $a1, -1
+fpo_draw:
+        jal   gfx_fill_rect
+        b     fpo_more
+fpo_last:
+        sltiu $t0, $s0, OFF_FRAMES
+        beqz  $t0, fpo_over
+        jal   gfx_clear               # 3) black
+fpo_more:
+        li    $v0, 1
+        b     fpo_ret
+fpo_over:
+        move  $v0, $zero
+fpo_ret:
+        lw    $ra, 28($sp)
+        lw    $s0, 24($sp)
+        addiu $sp, $sp, 32
+        jr    $ra
+
+# ---------------------------------------------------------------------------------------------
+# int fx_power_on(n $a0): frame n of the switch-on (the CRT beam opening); returns 1, or 0 when
+# it is over (the last frame drawn was the whole picture).
+# ---------------------------------------------------------------------------------------------
+fx_power_on:
+        sltiu $t0, $a0, CRT_FRAMES
+        beqz  $t0, fpn_over
+        addiu $sp, $sp, -24
+        sw    $ra, 20($sp)
+        jal   crt_on
+        lw    $ra, 20($sp)
+        addiu $sp, $sp, 24
+        li    $v0, 1
+        jr    $ra
+fpn_over:
+        move  $v0, $zero
         jr    $ra

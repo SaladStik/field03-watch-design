@@ -18,6 +18,8 @@ namespace {
 bool oledOk = false;
 uint32_t lastRetryMs = 0;
 constexpr uint32_t OLED_RETRY_MS = 3000;
+bool screenOff = false;
+uint32_t lastInputMs = 0;
 
 // The loading screen: one line per real init step below, with its actual result.
 constexpr int BOOT_STEPS = 6;
@@ -60,6 +62,7 @@ void setup() {
     Display::playBoot(FW_TITLE, BOOT_STATUS);
     Ui::invalidate();
   }
+  lastInputMs = millis();  // idle time counts from the end of boot
 }
 
 void loop() {
@@ -73,7 +76,24 @@ void loop() {
   Clock::tick();
 
   // Input is handled even without a display, so serial logs still show events.
-  Ui::update();  // polls the IR receiver while recording
-  Ui::handle(Controls::poll());
-  if (oledOk) Ui::render();
+  Ui::update();  // polls the IR receiver while recording; keeps running with the screen off
+
+  const Controls::Event e = Controls::poll();
+  if (e != Controls::Event::None) lastInputMs = millis();
+  if (screenOff) {
+    if (e != Controls::Event::None) {  // any input wakes the screen; that input does nothing else
+      Serial.println("[screen] wake");
+      screenOff = false;
+      Display::powerOn();
+      Ui::invalidate();
+    }
+  } else {
+    Ui::handle(e);
+    if (oledOk && millis() - lastInputMs >= SCREEN_IDLE_MS) {
+      Serial.println("[screen] idle: off");
+      Display::powerOff();
+      screenOff = true;
+    }
+  }
+  if (oledOk && !screenOff) Ui::render();
 }

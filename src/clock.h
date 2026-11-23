@@ -18,6 +18,9 @@ void tick();
 // Sets the time and saves it to flash.
 void setTime(uint8_t hour, uint8_t minute);
 
+// Seconds past the minute, 0-59.
+uint8_t second();
+
 // Formats as "HH:MM" into a buffer of at least 6 bytes.
 void format(char *buf, size_t n);
 

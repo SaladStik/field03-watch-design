@@ -36,7 +36,7 @@ struct Program {
 
 // Where the two segments start in the emulator's memory.
 constexpr uint32_t TEXT_BASE = 0x0000;
-constexpr uint32_t DATA_BASE = 0x1000;  // so code may be at most 1024 instructions
+constexpr uint32_t DATA_BASE = 0x2000;  // so code may be at most 2048 instructions
 
 // Assembles `source` into `mem` (little-endian, `memSize` bytes). On failure returns false and
 // writes "file:line: reason" (or "line N: reason") into `err`.

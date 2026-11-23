@@ -15,10 +15,10 @@
 // at 16($sp)...); the routine returns in $v0 with `jr $ra`.
 //
 // Memory map (VM_MEM_SIZE bytes):
-//   0x0000 code (.text)    0x1000 .data, then scratch buffers    top: stack (grows down)
+//   0x0000 code (.text)    0x2000 .data, then scratch buffers    top: stack (grows down)
 namespace Mips {
 
-constexpr uint32_t VM_MEM_SIZE = 16 * 1024;
+constexpr uint32_t VM_MEM_SIZE = 24 * 1024;
 constexpr uint32_t STACK_SIZE = 1024;
 constexpr uint32_t RETURN_ADDR = 0xFFFFFFF0;  // $ra on entry: jumping here ends the call
 constexpr uint32_t MAX_STEPS = 2000000;        // runaway-loop guard (~0.1-0.2 s on the ESP32)

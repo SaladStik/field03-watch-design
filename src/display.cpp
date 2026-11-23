@@ -34,11 +34,35 @@ struct Canvas {
   void drawRect(int x, int y, int w, int h, uint8_t c) { MipsGfx::drawRect(x, y, w, h, c); }
   void drawFastHLine(int x, int y, int w, uint8_t c) { MipsGfx::fillRect(x, y, w, 1, c); }
   void drawFastVLine(int x, int y, int h, uint8_t c) { MipsGfx::fillRect(x, y, 1, h, c); }
-  // Copies the MIPS framebuffer (already in SSD1306 layout) into the driver and sends it.
+  // Copies the MIPS framebuffer (already in SSD1306 layout) into the driver and sends it. If a
+  // transition is pending (after the boot splash), the new frame arrives via the warp + CRT
+  // power-on transition instead.
   void display() {
+    if (pending != Effect::None) {
+      const Effect e = pending;
+      pending = Effect::None;
+      MipsGfx::fxSave();
+      play([e](int k) { return e == Effect::Boot ? MipsGfx::fxTransition(k, FW_TITLE) : MipsGfx::fxPowerOn(k); });
+      return;  // the last frame drawn is exactly the new screen
+    }
+    push();
+  }
+  // Pushes frames from `frame(k)` (k = 0, 1, 2...) at BOOT_FRAME_MS until it returns false.
+  template <typename F>
+  void play(F frame) {
+    const uint32_t start = millis();
+    for (int k = 0; frame(k); k++) {
+      push();
+      while (millis() - start < (uint32_t)(k + 1) * BOOT_FRAME_MS) delay(1);
+    }
+  }
+  void push() {
     MipsGfx::copyFrame(panel.getBuffer());
     panel.display();
   }
+  // Effect for the next display(): the boot warp, or the CRT switch-on after a screen sleep.
+  enum class Effect : uint8_t { None, Boot, PowerOn };
+  Effect pending = Effect::None;
 };
 
 Canvas oled;
@@ -189,6 +213,17 @@ void loadStep(int index, int total, const char *name, const char *result) {
   pct = target;
 }
 
+void powerOff() {
+  MipsGfx::fxSave();  // the screen currently shown
+  oled.play([](int n) { return MipsGfx::fxPowerOff(n); });
+  panel.ssd1306_command(SSD1306_DISPLAYOFF);
+}
+
+void powerOn() {
+  panel.ssd1306_command(SSD1306_DISPLAYON);
+  oled.pending = Canvas::Effect::PowerOn;
+}
+
 void playBoot(const char *title, const char *status) {
   const uint32_t start = millis();
   for (int t = 0; t < BOOT_FRAMES; t++) {
@@ -197,23 +232,41 @@ void playBoot(const char *title, const char *status) {
     while (millis() - start < (uint32_t)(t + 1) * BOOT_FRAME_MS) delay(1);  // steady frame rate
   }
   delay(BOOT_HOLD_MS);
+  oled.pending = Canvas::Effect::Boot;  // the next screen drawn warps in (fx_transition)
 }
 
-void drawHome(const char *title, const char *clock, const char *const *tabs, int count, int selected,
-              const char *prompt) {
+void drawHome(const char *title, const char *clock, int second, const char *const *tabs, int count,
+              int selected, const char *prompt, uint32_t tick) {
   using namespace MipsGfx;
   oled.clearDisplay();
   fontText(2, 1, title, SSD1306_WHITE, FONT_RETRO);  // 11 px 80s logo
-  fontText(2, 14, clock, SSD1306_WHITE, FONT_BIG);   // 24 px tall digits
-  oled.drawFastHLine(2, 40, OLED_WIDTH - 4, SSD1306_WHITE);
 
-  int x = 5;  // selected tab's box then starts at x = 2, under the rule's start
+  // Clock (24 px striped digits) with the colon blinking once a second. A hidden colon is drawn
+  // black rather than skipped, so the minutes never shift.
+  char hh[3] = {clock[0], clock[1], 0};
+  int x = fontText(2, 14, hh, SSD1306_WHITE, FONT_BIG);
+  x = fontText(x, 14, ":", second % 2 ? SSD1306_BLACK : SSD1306_WHITE, FONT_BIG);
+  fontText(x, 14, clock + 3, SSD1306_WHITE, FONT_BIG);
+
+  // Seconds bar in place of the rule: solid for the seconds gone, dotted for the rest, with a
+  // brighter 3 px "head". Stops just short of the whale's jacket.
+  const int barW = WHALE_X + 5 - 2;
+  const int done = barW * (second + 1) / 60;
+  oled.fillRect(2, 40, done, 1, SSD1306_WHITE);
+  dottedHLine(2 + done, 40, barW - done, SSD1306_WHITE);
+  oled.fillRect(2 + done - 2, 39, 2, 3, SSD1306_WHITE);
+
+  MipsGfx::whale(WHALE_X, WHALE_Y, tick);
+
+  x = 5;
   for (int i = 0; i < count; i++) {
     const int end = fontText(x, 44, tabs[i], SSD1306_WHITE, FONT_TITLE);  // includes a 2 px gap
     if (i == selected) oled.fillRect(x - 3, 42, end - x + 3, 11, SSD1306_INVERSE);
     x = end + 8;
   }
-  fontText(2, 56, prompt, SSD1306_WHITE, FONT_TITLE);
+  // Prompt with a blinking block cursor, like the boot screen's status line.
+  x = fontText(2, 56, prompt, SSD1306_WHITE, FONT_TITLE);
+  if ((tick / 5) % 2 == 0) oled.fillRect(x, 56, 5, 7, SSD1306_WHITE);
   oled.display();
 }
 

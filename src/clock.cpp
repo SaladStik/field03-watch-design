@@ -61,6 +61,8 @@ void setTime(uint8_t hour, uint8_t minute) {
   Serial.printf("[clock] set to %s\n", buf);
 }
 
+uint8_t second() { return gEpochSeconds % 60; }
+
 void format(char *buf, size_t n) {
   const uint8_t h = (gEpochSeconds / 3600) % 24;
   const uint8_t m = (gEpochSeconds / 60) % 60;

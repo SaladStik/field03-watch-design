@@ -17,14 +17,23 @@ void drawList(const char *title, const char *const *labels, int count, int selec
 // the progress bar up to (index + 1) / total. Blocks for a fraction of a second.
 void loadStep(int index, int total, const char *name, const char *result);
 
+// Screen sleep. powerOff() plays the CRT switch-off of what is on screen, then turns the panel
+// off (SSD1306 display-off: the big power saving). powerOn() turns it back on; the next screen
+// drawn switches on with the CRT beam effect. Draw nothing while it is off.
+void powerOff();
+void powerOn();
+
 // Plays the boot animation (asm/boot.asm): BOOT_FRAMES frames at BOOT_FRAME_MS, then holds the
-// last one for BOOT_HOLD_MS. Blocks for about two seconds.
+// last one for BOOT_HOLD_MS. Blocks for about two seconds. The next screen drawn then arrives via
+// a warp into the sun and a CRT power-on (fx_transition in asm/boot.asm).
 void playBoot(const char *title, const char *status);
 
 // Watch-face home screen: title top-left, large clock, a rule, a row of tool tabs with the
-// selected one inverted, and a prompt line underneath.
-void drawHome(const char *title, const char *clock, const char *const *tabs, int count, int selected,
-              const char *prompt);
+// selected one inverted, a prompt line underneath, and the animated whale on the right.
+// `clock` is "HH:MM"; `second` drives the blinking colon and the seconds bar; `tick` (in
+// WHALE_TICK_MS steps) drives the whale and the prompt's cursor.
+void drawHome(const char *title, const char *clock, int second, const char *const *tabs, int count,
+              int selected, const char *prompt, uint32_t tick);
 
 // Generic sub-screen: title + up to two text lines + a highlighted "< Back" row.
 void drawInfo(const char *title, const char *line1, const char *line2 = nullptr);

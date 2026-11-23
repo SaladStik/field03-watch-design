@@ -21,7 +21,8 @@ Rotate to switch, press to confirm.
 ## 2. Main menu
 
 On power-up a BIOS-style loading screen checks each part (MIPS core, settings, clock, controls,
-IR, CC1101: `NONE` means no radio was found), then a two-second 80s boot animation plays (sun rising over a neon-style grid, the
+IR, CC1101: `NONE` means no radio was found), then a two-second 80s boot animation plays, warps into the sun and switches on the main menu
+like an old CRT (sun rising over a neon-style grid, the
 logo dropping in, `MIPS32 ONLINE`), then you see the watch face:
 
 ```
@@ -32,12 +33,24 @@ MIMIC MK1
 SELECT TOOL
 ```
 
+The colon blinks every second and the dotted line under the clock fills up as the minute passes.
+The whale on the right (sunglasses, leather jacket) is just for style: he breathes, blows his
+spout and catches the light while you're on this screen.
+
 Rotate to move the highlight between **IR** (IR Tools), **RF** (RF Tools) and **CLOCK** (set the
 time), press to enter. Pressing the **Receive button** here starts receiving in the
 highlighted mode directly.
 
 If a module is missing (for example no CC1101), the menus still open. Only the screens that need
 that module report a problem.
+
+### Screen sleep
+
+After 10 seconds with no input the screen switches off like an old CRT (the picture squashes into
+a line, shrinks to a dot and blinks out) and the OLED is powered down. Turn the knob or press any
+button to switch it back on; that first input only wakes the screen. Recording and other
+background work keep running while it is off. The timeout is `SCREEN_IDLE_MS` in `src/config.h`
+(10 s is short, for testing).
 
 ## 3. IR Tools
 

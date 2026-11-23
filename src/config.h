@@ -101,6 +101,15 @@ constexpr uint32_t BOOT_FRAME_MS = 35;     // ~28 fps
 constexpr uint32_t BOOT_HOLD_MS = 700;     // last frame stays up this long
 constexpr const char *BOOT_STATUS = "MIPS32 ONLINE";  // drawn in the bold display font
 
+// ---- Screen sleep ----
+constexpr uint32_t SCREEN_IDLE_MS = 10000;  // no input this long -> CRT switch-off, panel off.
+                                            // Short for testing; something like 30 s suits real use.
+
+// ---- Home screen whale (asm/whale.asm, art in tools/whale_art.py) ----
+constexpr int WHALE_X = 86;                // canvas top-left on screen (canvas is 42 x 59)
+constexpr int WHALE_Y = 1;
+constexpr uint32_t WHALE_TICK_MS = 100;    // animation step; the home screen redraws this often
+
 // ---- Menus ----
 constexpr int NUM_SLOTS = 5;               // slots per mode (IR and RF each have their own 5)
 constexpr int LIST_ROWS = 4;               // visible list rows below the title
