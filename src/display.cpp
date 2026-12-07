@@ -59,7 +59,10 @@ struct Canvas {
   void push() {
     MipsGfx::copyFrame(panel.getBuffer());
     panel.display();
+    frames++;
   }
+  uint32_t frames = 0;  // counts pushes, so the USB screen mirror only sends changes
+  bool off = false;     // panel switched off by screen sleep
   // Effect for the next display(): the boot warp, or the CRT switch-on after a screen sleep.
   enum class Effect : uint8_t { None, Boot, PowerOn };
   Effect pending = Effect::None;
@@ -126,15 +129,17 @@ void drawButtons(const char *a, const char *b, int sel, const char *c = nullptr)
   }
 }
 
-// Tab row in the bold display font (y = 44) with the selected tab inverted. A tab equal to
-// Display::ICON_GEAR is drawn as the gear icon.
+// Tab row in the bold display font (y = 44) with the selected tab inverted. Tabs equal to
+// Display::ICON_GEAR / ICON_MENU are drawn as the gear / hamburger icon.
 void drawTabs(const char *const *tabs, int count, int selected) {
   int x = 5;
   for (int i = 0; i < count; i++) {
     int end;
-    if (strcmp(tabs[i], Display::ICON_GEAR) == 0) {
-      MipsGfx::bitmap(x, 43, "icon_gear", SSD1306_WHITE);
-      end = x + MipsGfx::bitmapWidth("icon_gear") + 2;
+    const char *icon = !strcmp(tabs[i], Display::ICON_GEAR) ? "icon_gear"
+                       : !strcmp(tabs[i], Display::ICON_MENU) ? "icon_menu" : nullptr;
+    if (icon) {
+      MipsGfx::bitmap(x, 43, icon, SSD1306_WHITE);
+      end = x + MipsGfx::bitmapWidth(icon) + 2;
     } else {
       end = MipsGfx::fontText(x, 44, tabs[i], SSD1306_WHITE, MipsGfx::FONT_TITLE);  // incl. 2 px gap
     }
@@ -157,6 +162,16 @@ void drawProgressRule(int x0, int w, uint32_t num, uint32_t den) {
 namespace Display {
 
 bool begin() {
+  // Bus recovery: a part reset mid-transfer (the PN532 survives an ESP32 restart) can be left
+  // holding SDA low, which hides every device. Clocking SCL until it lets go frees it.
+  pinMode(PIN_SDA, INPUT_PULLUP);
+  pinMode(PIN_SCL, OUTPUT_OPEN_DRAIN);
+  for (int i = 0; i < 18 && digitalRead(PIN_SDA) == LOW; i++) {
+    digitalWrite(PIN_SCL, LOW);
+    delayMicroseconds(5);
+    digitalWrite(PIN_SCL, HIGH);
+    delayMicroseconds(5);
+  }
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(400000);  // full-frame refresh ~4x faster than 100 kHz
 
@@ -247,11 +262,19 @@ void powerOff() {
   MipsGfx::fxSave();  // the screen currently shown
   oled.play([](int n) { return MipsGfx::fxPowerOff(n); });
   panel.ssd1306_command(SSD1306_DISPLAYOFF);
+  oled.off = true;
 }
 
 void powerOn() {
   panel.ssd1306_command(SSD1306_DISPLAYON);
+  oled.off = false;
   oled.pending = Canvas::Effect::PowerOn;
+}
+
+const uint8_t *frame(uint32_t &count, bool &off) {
+  count = oled.frames;
+  off = oled.off;
+  return panel.getBuffer();
 }
 
 void playBoot(const char *title, const char *status) {
@@ -266,20 +289,35 @@ void playBoot(const char *title, const char *status) {
 }
 
 void drawHome(const char *title, const char *clock, int second, const char *const *tabs, int count,
-              int selected, const char *prompt, uint32_t tick) {
+              int selected, const char *prompt, uint32_t tick, int battery, bool bt, char ampm) {
   using namespace MipsGfx;
   oled.clearDisplay();
   fontText(2, 1, title, SSD1306_WHITE, FONT_RETRO);  // 11 px 80s logo
+
 
   // Clock (24 px striped digits) with the colon blinking once a second. A hidden colon is drawn
   // black rather than skipped, so the minutes never shift.
   char hh[3] = {clock[0], clock[1], 0};
   int x = fontText(2, 14, hh, SSD1306_WHITE, FONT_BIG);
   x = fontText(x, 14, ":", second % 2 ? SSD1306_BLACK : SSD1306_WHITE, FONT_BIG);
-  fontText(x, 14, clock + 3, SSD1306_WHITE, FONT_BIG);
+  x = fontText(x, 14, clock + 3, SSD1306_WHITE, FONT_BIG);
+  if (ampm) {  // 12-hour mode: A or P tucked against the bottom of the minutes
+    const char s[2] = {ampm, 0};
+    fontText(x + 1, 31, s, SSD1306_WHITE, FONT_TITLE);
+  }
 
   // Seconds bar in place of the rule, stopping just short of the whale's jacket.
   drawProgressRule(2, WHALE_X + 5 - 2, second + 1, 60);
+
+  // Battery gauge top right, in the gap between the title and the whale's spout (x 112+):
+  // a 9 x 5 cell with a nub, filled to the charge level.
+  if (battery >= 0) {
+    constexpr int bx = 100, by = 1;
+    drawRect(bx, by, 9, 5, SSD1306_WHITE);
+    fillRect(bx + 9, by + 1, 1, 3, SSD1306_WHITE);
+    fillRect(bx + 1, by + 1, (battery * 7 + 50) / 100, 3, SSD1306_WHITE);
+  }
+  if (bt) MipsGfx::bitmap(93, 0, "icon_bt", SSD1306_WHITE);  // Bluetooth on, left of the battery
 
   MipsGfx::whale(WHALE_X, WHALE_Y, tick);
   drawTabs(tabs, count, selected);

@@ -8,7 +8,8 @@ CXXFLAGS := -std=c++17 -O2 -g -Wall -Wno-unused-function -DARDUINO=10819 -Istubs
 LDLIBS   := $(shell sdl2-config --libs)
 
 # Every firmware file except the ones that touch real hardware (sim_hw.cpp replaces those).
-HW_ONLY  := ../src/controls.cpp ../src/ir_receiver.cpp ../src/ir_transmitter.cpp ../src/rf_radio.cpp
+HW_ONLY  := ../src/controls.cpp ../src/ir_receiver.cpp ../src/ir_transmitter.cpp ../src/rf_radio.cpp \
+            ../src/nfc_reader.cpp ../src/battery.cpp ../src/fs_io.cpp ../src/bt.cpp
 FW_SRC   := $(filter-out $(HW_ONLY),$(wildcard ../src/*.cpp))
 GEN_HDR  := ../src/mips_program_gen.h
 FW_HDR   := $(wildcard ../src/*.h) $(wildcard stubs/*.h) $(GEN_HDR)
@@ -26,8 +27,8 @@ flipper_sim: $(FW_SRC) $(FW_HDR) sim_hw.cpp sim_main.cpp
 	$(CXX) $(CXXFLAGS) -o $@ $(FW_SRC) sim_hw.cpp sim_main.cpp $(LDLIBS)
 
 # The test draws with the real Adafruit GFX library as the reference for asm/gfx.asm.
-test_mips: $(GFX)/Adafruit_GFX.cpp test_mips.cpp ../src/mips_*.cpp ../src/rf_codec.cpp ../src/rf_pulse.cpp $(FW_HDR)
-	$(CXX) $(CXXFLAGS) -I$(GFX) -o $@ test_mips.cpp ../src/mips_*.cpp ../src/rf_codec.cpp ../src/rf_pulse.cpp \
+test_mips: $(GFX)/Adafruit_GFX.cpp test_mips.cpp ../src/mips_*.cpp ../src/rf_codec.cpp ../src/rf_pulse.cpp ../src/nfc_card.cpp $(FW_HDR)
+	$(CXX) $(CXXFLAGS) -I$(GFX) -o $@ test_mips.cpp ../src/mips_*.cpp ../src/rf_codec.cpp ../src/rf_pulse.cpp ../src/nfc_card.cpp \
 	    $(GFX)/Adafruit_GFX.cpp
 
 run: flipper_sim

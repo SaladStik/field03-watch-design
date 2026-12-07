@@ -9,6 +9,7 @@
 
 #include "mips_gfx.h"
 #include "mips_vm.h"
+#include "nfc_card.h"
 #include "rf_codec.h"
 #include "rf_pulse.h"
 
@@ -365,6 +366,43 @@ static void testGfx(std::mt19937 &rng) {
   printf("worst-case gfx_text call: %u MIPS instructions\n", worst);
 }
 
+// asm/nfc.asm: UID text, card type, NDEF URI/text decode, and staying inside its buffers.
+static void testNfc() {
+  NfcCard c;
+  const uint8_t uid[] = {0x04, 0xA2, 0x3B, 0x5C, 0x6D, 0x7E, 0x80};
+  memcpy(c.uid, uid, 7);
+  c.uidLen = 7;
+  char hex[24];
+  CHECK(NfcCardInfo::uidText(c, hex, sizeof(hex)) && !strcmp(hex, "04:A2:3B:5C:6D:7E:80"), "uid hex: %s", hex);
+
+  struct { uint8_t len, cc, want; } kTypes[] = {{4, 0, NFC_TYPE_CLASSIC}, {7, 0, NFC_TYPE_UNKNOWN},
+      {7, 0x06, NFC_TYPE_ULTRALIGHT}, {7, 0x12, NFC_TYPE_NTAG213}, {7, 0x3E, NFC_TYPE_NTAG215},
+      {7, 0x6D, NFC_TYPE_NTAG216}, {7, 0x7F, NFC_TYPE_TYPE2}};
+  for (auto &t : kTypes) {
+    c.uidLen = t.len;
+    CHECK(NfcCardInfo::process(c, t.cc, nullptr, 0) && c.type == t.want, "classify %u/%02X -> %u", t.len, t.cc, c.type);
+  }
+
+  // Lock-control TLV, then an NDEF URI record (https://) with an ID field, then the terminator.
+  const uint8_t uri[] = {0x01, 0x03, 0xA0, 0x0C, 0x34, 0x03, 0x0C, 0xD9, 0x01, 0x06, 0x01, 'U', 0x07,
+                         0x04, 'a', '.', 'b', '/', 'c', 0xFE};
+  CHECK(NfcCardInfo::process(c, 0x12, uri, sizeof(uri)) && !strcmp(c.ndef, "https://a.b/c"), "uri: %s", c.ndef);
+  // Text record "en" + "Hi\x01" (control byte shown as '.').
+  const uint8_t text[] = {0x00, 0x03, 0x0A, 0xD1, 0x01, 0x06, 'T', 0x02, 'e', 'n', 'H', 'i', 0x01, 0xFE};
+  CHECK(NfcCardInfo::process(c, 0x12, text, sizeof(text)) && !strcmp(c.ndef, "Hi."), "text: %s", c.ndef);
+  // Blank tag, unsupported type, long (non-SR) record: no text.
+  const uint8_t blank[] = {0x03, 0x00, 0xFE, 0, 0, 0, 0, 0};
+  const uint8_t mime[] = {0x03, 0x08, 0xD2, 0x03, 0x01, 'a', '/', 'b', 'x', 0xFE};
+  const uint8_t lng[] = {0x03, 0x0A, 0xC1, 0x01, 0, 0, 0, 2, 'U', 0x04, 'x', 0xFE};
+  for (auto *d : {blank, mime, lng}) {
+    CHECK(NfcCardInfo::process(c, 0x12, d, 8) && c.ndef[0] == 0, "no-ndef case gave: %s", c.ndef);
+  }
+  // Payload longer than what was read, and longer than the output: cut, still terminated.
+  uint8_t big[60] = {0x03, 0xFE - 1, 0xD1, 0x01, 0xFA, 'U', 0x00};
+  for (int i = 7; i < 60; i++) big[i] = 'a' + i % 26;
+  CHECK(NfcCardInfo::process(c, 0x12, big, sizeof(big)) && strlen(c.ndef) == NFC_NDEF_MAX, "cut: %zu", strlen(c.ndef));
+}
+
 int main() {
   std::mt19937 rng(12345);
   testEncodings();
@@ -372,6 +410,7 @@ int main() {
   testCodec(rng);
   testPulse(rng);
   testGfx(rng);
+  testNfc();
   if (gFails) {
     printf("%d check(s) FAILED\n", gFails);
     return 1;

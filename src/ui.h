@@ -14,6 +14,9 @@ bool update();
 // True while the screen must not go to sleep (timer alarm, Wi-Fi sync in progress).
 bool keepAwake();
 
+// Saved slots changed underneath the UI (a USB import or delete): leaves any slot screen.
+void storageChanged();
+
 // Feeds one input event into the state machine.
 void handle(Controls::Event e);
 

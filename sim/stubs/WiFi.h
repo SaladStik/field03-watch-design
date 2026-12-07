@@ -12,6 +12,7 @@
 #define WIFI_STA 1
 #define WIFI_SCAN_RUNNING (-1)
 #define WIFI_SCAN_FAILED (-2)
+#define WIFI_POWER_8_5dBm 34
 
 enum wl_status_t {
   WL_IDLE_STATUS = 0,
@@ -25,6 +26,7 @@ enum wifi_auth_mode_t { WIFI_AUTH_OPEN = 0, WIFI_AUTH_WPA2_PSK = 3 };
 class WiFiClass {
  public:
   bool mode(int m);
+  bool setTxPower(int) { return true; }
   int16_t scanNetworks(bool async = false);
   int16_t scanComplete();
   void scanDelete() {}

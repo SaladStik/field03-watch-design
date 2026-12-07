@@ -23,6 +23,10 @@ void loadStep(int index, int total, const char *name, const char *result);
 void powerOff();
 void powerOn();
 
+// The picture on the panel (1024 bytes, SSD1306 page layout: byte x + (y / 8) * 128, bit y % 8),
+// for the USB screen mirror. `count` changes whenever a new frame is shown; `off` while asleep.
+const uint8_t *frame(uint32_t &count, bool &off);
+
 // Plays the boot animation (asm/boot.asm): BOOT_FRAMES frames at BOOT_FRAME_MS, then holds the
 // last one for BOOT_HOLD_MS. Blocks for about two seconds. The next screen drawn then arrives via
 // a warp into the sun and a CRT power-on (fx_transition in asm/boot.asm).
@@ -30,6 +34,7 @@ void playBoot(const char *title, const char *status);
 
 // Tab label that draws the gear icon instead of text (drawHome / drawChrono tab rows).
 constexpr const char *ICON_GEAR = "\x01";
+constexpr const char *ICON_MENU = "\x02";  // hamburger: every tool
 
 // Stopwatch / timer screen: title, big "MM:SS" with a smaller suffix after it (".cc", ":ss" or
 // ""), a progress bar at barNum / barDen (barDen 0 = empty), a row of tab buttons with
@@ -46,9 +51,11 @@ void drawKeyboard(const char *title, const char *text, const char *keys, const c
 // Watch-face home screen: title top-left, large clock, a rule, a row of tool tabs with the
 // selected one inverted, a prompt line underneath, and the animated whale on the right.
 // `clock` is "HH:MM"; `second` drives the blinking colon and the seconds bar; `tick` (in
-// WHALE_TICK_MS steps) drives the whale and the prompt's cursor.
+// WHALE_TICK_MS steps) drives the whale and the prompt's cursor. `battery` is 0-100, or -1 to
+// hide the battery gauge (no battery connected). `bt` shows the Bluetooth rune. `ampm` is 'A' / 'P'
+// after the time in 12-hour mode, 0 for none.
 void drawHome(const char *title, const char *clock, int second, const char *const *tabs, int count,
-              int selected, const char *prompt, uint32_t tick);
+              int selected, const char *prompt, uint32_t tick, int battery, bool bt, char ampm);
 
 // Generic sub-screen: title + up to two text lines + a highlighted "< Back" row.
 void drawInfo(const char *title, const char *line1, const char *line2 = nullptr);

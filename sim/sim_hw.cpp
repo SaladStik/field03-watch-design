@@ -1,8 +1,11 @@
 // Fake hardware for the desktop simulator. Implements the same headers as the ESP32-only
-// modules it replaces (controls.cpp, ir_receiver.cpp, ir_transmitter.cpp, rf_radio.cpp), so
+// modules it replaces (controls.cpp, ir_receiver.cpp, ir_transmitter.cpp, rf_radio.cpp,
+// nfc_reader.cpp, battery.cpp), so
 // everything above them - UI, storage, RF receive/transmit logic and the MIPS emulator - is the
 // real firmware code.
+#include <fcntl.h>
 #include <math.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <chrono>
@@ -21,6 +24,9 @@
 #include "config.h"
 #include "ir_receiver.h"
 #include "ir_transmitter.h"
+#include "battery.h"
+#include "slot_files.h"
+#include "nfc_reader.h"
 #include "rf_codec.h"
 #include "rf_radio.h"
 #include "rf_settings.h"
@@ -437,3 +443,178 @@ bool getLocalTime(struct tm *info, uint32_t) {
   localtime_r(&now, info);
   return true;
 }
+
+// ---- NFC: a PN532 that reads whichever card key 5 "holds" to it ----
+namespace {
+bool gNfcArmed = false;
+bool gNfcCardPending = false;
+int gNfcNext = 0;
+}  // namespace
+
+void Sim::injectNfc() {
+  if (!gNfcArmed) {
+    Serial.println("[sim] NFC card ignored (reader not waiting)");
+    return;
+  }
+  gNfcCardPending = true;
+}
+
+namespace NfcReader {
+bool begin() {
+  Serial.println("[nfc] PN532 ready (simulated)");
+  return true;
+}
+bool ready() { return true; }
+bool start(const char *&) {
+  gNfcArmed = true;
+  gNfcCardPending = false;
+  Serial.println("[nfc] waiting for a card (key 5 taps one)");
+  return true;
+}
+void stop() { gNfcArmed = gNfcCardPending = false; }
+Status poll(NfcCard &out, const char *&err) {
+  if (!gNfcArmed || !gNfcCardPending) return Status::None;
+  gNfcArmed = gNfcCardPending = false;
+  NfcCard card;
+  uint8_t cc = 0;
+  std::vector<uint8_t> data;
+  if (gNfcNext++ % 2 == 0) {  // NTAG215 sticker holding https://github.com/SaladStik
+    const uint8_t uid[] = {0x04, 0xA2, 0x3B, 0x5C, 0x6D, 0x7E, 0x80};
+    memcpy(card.uid, uid, sizeof(uid));
+    card.uidLen = sizeof(uid);
+    cc = 0x3E;
+    const char *rest = "github.com/SaladStik";
+    const uint8_t n = (uint8_t)strlen(rest);
+    data = {0x03, (uint8_t)(n + 5), 0xD1, 0x01, (uint8_t)(n + 1), 'U', 0x04};
+    data.insert(data.end(), rest, rest + n);
+    data.push_back(0xFE);
+  } else {  // MIFARE Classic 1K access card
+    const uint8_t uid[] = {0xDE, 0xAD, 0xBE, 0xEF};
+    memcpy(card.uid, uid, sizeof(uid));
+    card.uidLen = sizeof(uid);
+  }
+  if (!NfcCardInfo::process(card, cc, data.data(), data.size())) {
+    err = "MIPS decode failed";
+    return Status::Error;
+  }
+  out = card;
+  Serial.printf("[nfc] card: %s, %u-byte UID, NDEF \"%s\"\n", NfcCardInfo::typeName(card.type),
+                card.uidLen, card.ndef);
+  return Status::Card;
+}
+}  // namespace NfcReader
+
+// ---- battery: a cell slowly running down from 4.05 V ----
+namespace Battery {
+uint16_t millivolts() { return (uint16_t)(4050 - millis() / 60000); }
+int percent() {
+  const int mv = millivolts();
+  return mv >= 4200 ? 100 : mv <= 3300 ? 0 : (mv - 3300) * 100 / 900;
+}
+}  // namespace Battery
+
+// ---- serial input: stdin, non-blocking ----
+namespace {
+int gPeek = -1;
+}
+int HardwareSerial::available() {
+  if (gPeek >= 0) return 1;
+  static bool nonBlocking = false;
+  if (!nonBlocking) {
+    fcntl(0, F_SETFL, fcntl(0, F_GETFL) | O_NONBLOCK);
+    nonBlocking = true;
+  }
+  unsigned char c;
+  if (::read(0, &c, 1) == 1) gPeek = c;
+  return gPeek >= 0;
+}
+int HardwareSerial::read() {
+  if (!available()) return -1;
+  const int c = gPeek;
+  gPeek = -1;
+  return c;
+}
+
+// ---- flash file system: files in sim/sim_files/ ----
+namespace FsIo {
+static std::string full(const char *path) { return std::string("sim_files") + path; }
+bool begin() {
+  mkdir("sim_files", 0755);
+  return true;
+}
+long read(const char *path, uint8_t *buf, size_t max) {
+  FILE *f = fopen(full(path).c_str(), "rb");
+  if (!f) return -1;
+  const long n = (long)fread(buf, 1, max, f);
+  fclose(f);
+  return n;
+}
+bool write(const char *path, const uint8_t *buf, size_t n) {
+  FILE *f = fopen(full(path).c_str(), "wb");
+  if (!f) return false;
+  const bool ok = fwrite(buf, 1, n, f) == n;
+  fclose(f);
+  return ok;
+}
+void remove(const char *path) { ::remove(full(path).c_str()); }
+}  // namespace FsIo
+
+// ---------------------------------------------------------------- Bluetooth (fake)
+// A handful of made-up neighbours whose signal wanders, including a Find My tracker that has
+// "been following" for 11 minutes, and a phone that pairs 1.5 s after the remote starts.
+#include "bt.h"
+#include "bt_devices.h"
+
+namespace {
+Bt::Mode gBtMode = Bt::Mode::Off;
+uint32_t gBtSince = 0, gBtLastAdv = 0;
+bool gBtJiggle = false;
+}  // namespace
+
+namespace Bt {
+Mode mode() { return gBtMode; }
+static bool start(Mode m) {
+  gBtMode = m;
+  gBtSince = millis();
+  Serial.printf("[bt] sim mode %d\n", (int)m);
+  return true;
+}
+bool startScan() { return start(Mode::Scan); }
+bool startRemote() { return start(Mode::Remote); }
+bool startLink() { return start(Mode::Link); }
+void stop() { gBtMode = Mode::Off; gBtJiggle = false; }
+bool connected() { return gBtMode == Mode::Remote && millis() - gBtSince > 1500; }
+
+void update() {
+  if (gBtMode != Mode::Scan || millis() - gBtLastAdv < 400) return;
+  gBtLastAdv = millis();
+  struct Fake { const char *addr, *name; int rssi; uint8_t mfr[3]; uint8_t mfrLen; uint16_t svc; };
+  static const Fake kFakes[] = {
+      {"4c:1a:22:90:aa:01", "Nick's iPhone", -48, {0x4C, 0x00, 0x10}, 3, 0},
+      {"f0:9e:4a:11:22:33", "", -63, {0x4C, 0x00, 0x12}, 3, 0},           // Find My tracker
+      {"c8:3f:26:44:55:66", "Galaxy Buds2", -71, {0x75, 0x00, 0x01}, 3, 0},
+      {"d4:f5:13:77:88:99", "", -80, {0}, 0, 0xFEED},                     // Tile
+      {"a0:b7:65:00:11:22", "[TV] Samsung", -66, {0x75, 0x00, 0x42}, 3, 0},
+      {"24:0a:c4:aa:bb:cc", "ESP32-thing", -88, {0xE5, 0x02, 0x00}, 3, 0},
+  };
+  const uint32_t now = millis();
+  for (const Fake &f : kFakes) {
+    const int jitter = (int)((now / 97 + f.rssi * 7) % 9) - 4;
+    // The tracker's first sighting is backdated 11 minutes, so the detector flags it.
+    const bool tracker = f.mfrLen == 3 && f.mfr[2] == 0x12;
+    const uint32_t when = tracker && BtDevices::find(f.addr) < 0 ? now - 11UL * 60 * 1000 : now;
+    BtDevices::seen(f.addr, f.name, f.rssi + jitter, f.mfr, f.mfrLen, &f.svc, f.svc ? 1 : 0, when);
+    if (tracker && when != now) BtDevices::seen(f.addr, f.name, f.rssi, f.mfr, f.mfrLen, nullptr, 0, now);
+  }
+}
+
+void key(uint8_t usage, uint8_t modifiers) { Serial.printf("[bt] key 0x%02X mods 0x%02X\n", usage, modifiers); }
+void type(const char *text) { Serial.printf("[bt] type \"%s\"\n", text); }
+void media(uint16_t usage) { Serial.printf("[bt] media 0x%02X\n", usage); }
+void mouseMove(int8_t dx, int8_t dy) { Serial.printf("[bt] mouse %d,%d\n", dx, dy); }
+void setJiggler(bool on) { gBtJiggle = on; }
+bool jiggler() { return gBtJiggle; }
+void unpairAll() { Serial.println("[bt] all pairings forgotten"); }
+int linkRead() { return -1; }  // the simulator talks to MIMIC Studio over stdin instead
+void linkWrite(const char *, size_t) {}
+}  // namespace Bt

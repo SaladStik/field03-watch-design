@@ -4,3 +4,6 @@
 .vscode/launch.json
 .vscode/ipch
 src/mips_program_gen.h
+sim/sim_files/
+__pycache__/
+dist/

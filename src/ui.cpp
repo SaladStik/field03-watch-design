@@ -7,6 +7,11 @@
 #include "chrono.h"
 #include "clock.h"
 #include "net_time.h"
+#include "nfc_reader.h"
+#include "nfc_store.h"
+#include "battery.h"
+#include "bt.h"
+#include "bt_devices.h"
 #include "ir_receiver.h"
 #include "ir_transmitter.h"
 #include "rf_radio.h"
@@ -19,11 +24,11 @@
 
 namespace {
 
-enum class Mode : uint8_t { Ir = 0, Rf = 1 };
+enum class Mode : uint8_t { Ir = 0, Rf = 1, Nfc = 2 };  // same order as the home tabs
 
 enum class Screen : uint8_t {
   // List screens. Keep these first and contiguous: they index gMenus.
-  MainMenu,    // IR Tools / RF Tools
+  MainMenu,    // IR / RF / NFC / hamburger tabs
   IrMenu,      // IR slots + New Recording + Back
   RfMenu,      // Scanner / Receive / Saved / Transmit / Settings / Back
   RfSaved,     // RF slots + Back
@@ -32,9 +37,16 @@ enum class Screen : uint8_t {
   RfBand,      // RF FREQUENCY: Low / Medium / High
   RfPreset,    // presets of the chosen band + Adjust
   RfRxMode,    // Packet Mode / Raw OOK Mode
+  NfcMenu,     // NFC slots + Read Card + Back
   ClockMenu,   // gear: stopwatch, timer, set time, time zone, Wi-Fi, sync
   ZoneList,    // time zones
   WifiList,    // networks found by a scan + Rescan / Forget / Back
+  ToolsMenu,   // hamburger: every tool
+  BtMenu,      // Scanner / Trackers / Remote / Studio Link / Unpair / Back
+  BtRemoteMenu,  // Media / Slides / Camera / Keyboard / Mouse jiggler / Back
+  BtRemote,    // one remote's actions + Back (the encoder alone can do everything)
+  BtScan,      // nearby devices, strongest first
+  BtTrackers,  // item trackers nearby, flagged if following
   // Everything else.
   Editor,        // live value editor
   NoSignal,      // empty slot selected
@@ -54,8 +66,26 @@ enum class Screen : uint8_t {
   WifiScan,      // scanning; [Cancel]
   Keyboard,      // on-screen keyboard (Wi-Fi password, recording names)
   Syncing,       // joining Wi-Fi and getting the time; [Cancel]
+  BtDevice,      // one Bluetooth device; [Find] [Back]
+  BtFinder,      // hot / cold signal meter for one device
 };
-constexpr int LIST_SCREENS = (int)Screen::WifiList + 1;
+constexpr int LIST_SCREENS = (int)Screen::BtTrackers + 1;
+
+enum class RemoteKind : uint8_t { Media, Slides, Camera, Keyboard, Jiggler };
+
+// What each remote's list offers. The first row is also what TX does.
+struct RemoteAction {
+  const char *label;
+  bool media;     // consumer control (media key) rather than a keyboard key
+  uint16_t code;  // HID usage
+};
+const RemoteAction kMediaActions[] = {{"Play / Pause", true, Bt::MEDIA_PLAY_PAUSE}, {"Next track", true, Bt::MEDIA_NEXT},
+                                      {"Previous track", true, Bt::MEDIA_PREV}, {"Volume up", true, Bt::MEDIA_VOL_UP},
+                                      {"Volume down", true, Bt::MEDIA_VOL_DOWN}};
+const RemoteAction kSlideActions[] = {{"Next slide", false, Bt::KEY_RIGHT}, {"Previous slide", false, Bt::KEY_LEFT},
+                                      {"End the show", false, Bt::KEY_ESC}};
+const RemoteAction kCameraActions[] = {{"Take photo", true, Bt::MEDIA_VOL_UP}};  // phones snap on volume up
+
 
 enum class EditKind : uint8_t { Freq, Mod, Rate, Bandwidth, Power };
 enum class TxPhase : uint8_t { Pending, Running, Done };
@@ -82,6 +112,7 @@ RfBand gPresetBand = RfBand::Medium;
 EditKind gEditKind = EditKind::Freq;
 
 IrSignal gIrCaptured;      // most recent IR capture (RAM only)
+NfcCard gNfcCaptured;      // most recent NFC read
 RfRecording gRfCaptured;   // most recent RF capture
 char gRfNoiseDetail[32] = "";  // last rejected Raw OOK attempt ("N edges, M pulses"), or empty
 uint32_t gLastRawDrawMs = 0;   // paces the live activity redraw while waiting in Raw OOK mode
@@ -98,6 +129,10 @@ uint32_t gLastAnimDrawMs = 0;  // paces redraws of animated screens (stopwatch, 
 int gTimerEditMin = 5, gTimerEditSec = 0;
 bool gTimerEditingMin = true;
 char gWifiSsid[33] = "";       // network being joined
+char gBtAddr[18] = "";         // Bluetooth device being viewed / found
+Screen gBtFrom = Screen::BtScan;  // where BtDevice returns to
+RemoteKind gRemote = RemoteKind::Media;
+uint32_t gLastBtDrawMs = 0;
 bool gDirty = true;
 
 // ---- on-screen keyboard: 4 rows of 10 keys per page + Aa / #+ / space / delete / OK ----
@@ -108,7 +143,7 @@ const char *const kKbPages[3] = {
     "1234567890!@#$%^&*()_=+[]{}\\|~`;:'\",<>/?",
 };
 enum : int { KB_CASE = 40, KB_SYM, KB_SPACE, KB_DEL, KB_OK, KB_KEYS };
-enum class KbFor : uint8_t { WifiPass, SlotName };
+enum class KbFor : uint8_t { WifiPass, SlotName, BtType };
 struct KeyboardState {
   KbFor purpose = KbFor::SlotName;
   const char *title = "";
@@ -123,7 +158,9 @@ int gNameSlot = -1;           // SlotName: slot being renamed, or -1 = the captu
 MenuState &menu(Screen s) { return gMenus[(int)s]; }
 bool isList(Screen s) { return (int)s < LIST_SCREENS; }
 
-bool slotUsed(Mode m, int i) { return m == Mode::Ir ? SignalStore::used(i) : RfStorage::used(i); }
+bool slotUsed(Mode m, int i) {
+  return m == Mode::Ir ? SignalStore::used(i) : m == Mode::Nfc ? NfcStore::used(i) : RfStorage::used(i);
+}
 
 void goTo(Screen s) {
   gScreen = s;
@@ -150,11 +187,47 @@ void showNotice(const char *title, const char *msg, const char *detail, Screen b
   goTo(Screen::Notice);
 }
 
+// The current remote's actions; the jiggler has one row of its own (on / off).
+int remoteActions(const RemoteAction **out) {
+  switch (gRemote) {
+    case RemoteKind::Media: *out = kMediaActions; return 5;
+    case RemoteKind::Slides: *out = kSlideActions; return 3;
+    case RemoteKind::Camera: *out = kCameraActions; return 1;
+    default: *out = nullptr; return 1;
+  }
+}
+
+void remoteDo(int i) {
+  const RemoteAction *a;
+  remoteActions(&a);
+  if (!a) Bt::setJiggler(!Bt::jiggler());
+  else if (a[i].media) Bt::media(a[i].code);
+  else Bt::key((uint8_t)a[i].code);
+  gDirty = true;
+}
+
+void leaveRemote() {
+  Bt::setJiggler(false);
+  goTo(Screen::BtRemoteMenu);
+}
+
 // ---------------------------------------------------------------- list screens
+
+// Devices listed on a Bluetooth screen (indexes into BtDevices): those in range, and on the
+// tracker detector only trackers. One row is kept for "< Back".
+int btRows(Screen s, int *idx) {
+  const uint32_t now = millis();
+  int n = 0;
+  for (int i = 0; i < BtDevices::count() && n < MAX_LIST_ITEMS - 1; i++) {
+    const BtDevice &d = BtDevices::at(i);
+    if (BtDevices::present(d, now) && (s == Screen::BtScan || d.tracker != BtTracker::None)) idx[n++] = i;
+  }
+  return n;
+}
 
 int listCount(Screen s) {
   switch (s) {
-    case Screen::MainMenu: return 3;
+    case Screen::MainMenu: return 4;
     case Screen::IrMenu: return NUM_SLOTS + 2;
     case Screen::RfMenu: return 6;
     case Screen::RfSaved: return NUM_SLOTS + 1;
@@ -163,9 +236,22 @@ int listCount(Screen s) {
     case Screen::RfBand: return RF_BAND_COUNT + 1;
     case Screen::RfPreset: return rfBandInfo(gPresetBand).presetCount + 2;
     case Screen::RfRxMode: return 3;
-    case Screen::ClockMenu: return 7;
+    case Screen::NfcMenu: return NUM_SLOTS + 2;
+    case Screen::ClockMenu: return 8;
     case Screen::ZoneList: return NetTime::zoneCount() + 1;
     case Screen::WifiList: return (NetTime::scanCount() > 0 ? NetTime::scanCount() : 0) + 3;
+    case Screen::ToolsMenu: return 6;
+    case Screen::BtMenu: return 6;
+    case Screen::BtRemoteMenu: return 6;
+    case Screen::BtRemote: {
+      const RemoteAction *a;
+      return remoteActions(&a) + 1;
+    }
+    case Screen::BtScan:
+    case Screen::BtTrackers: {
+      int idx[MAX_LIST_ITEMS];
+      return btRows(s, idx) + 1;
+    }
     default: return 0;
   }
 }
@@ -195,6 +281,8 @@ void slotLabel(Mode mode, int i, char *out, size_t n) {
   const char *name = nullptr;
   if (mode == Mode::Ir) {
     if (const IrSignal *s = SignalStore::get(i)) name = s->name;
+  } else if (mode == Mode::Nfc) {
+    if (const NfcCard *c = NfcStore::get(i)) name = c->name;
   } else {
     if (const RfRecording *r = RfStorage::get(i)) name = r->name;
   }
@@ -207,6 +295,9 @@ void defaultName(Mode mode, char *out, size_t n) {
   if (mode == Mode::Ir) {
     if (gIrCaptured.rawOnly) snprintf(out, n, "RAW %u", gIrCaptured.rawLen);
     else snprintf(out, n, "%.6s %02X", gIrCaptured.protocolName, gIrCaptured.command);
+  } else if (mode == Mode::Nfc) {
+    const uint8_t *u = gNfcCaptured.uid + gNfcCaptured.uidLen - 2;  // last two UID bytes
+    snprintf(out, n, "%.7s %02X%02X", NfcCardInfo::typeShort(gNfcCaptured.type), u[0], u[1]);
   } else {
     snprintf(out, n, "%s %.2f", gRfCaptured.kind == RfKind::RawOok ? "OOK" : "PKT", gRfCaptured.params.freqMHz);
   }
@@ -226,9 +317,26 @@ const char *listTitle(Screen s) {
       snprintf(presetTitle, sizeof(presetTitle), "PRESETS: %s", rfBandInfo(gPresetBand).name);
       return presetTitle;
     case Screen::RfRxMode: return "RECEIVE MODE";
+    case Screen::NfcMenu: return "NFC TOOLS";
     case Screen::ClockMenu: return "CLOCK";
     case Screen::ZoneList: return "TIME ZONE";
     case Screen::WifiList: return "WI-FI NETWORKS";
+    case Screen::ToolsMenu: return "ALL TOOLS";
+    case Screen::BtMenu: return "BLUETOOTH";
+    case Screen::BtRemoteMenu: return Bt::connected() ? "REMOTE: PAIRED" : "REMOTE: NOT PAIRED";
+    case Screen::BtRemote: {
+      static const char *const kTitles[] = {"MEDIA", "SLIDES", "CAMERA", "", "JIGGLER"};
+      static char t[24];
+      snprintf(t, sizeof(t), "%s: %s", kTitles[(int)gRemote], Bt::connected() ? "PAIRED" : "NOT PAIRED");
+      return t;
+    }
+    case Screen::BtScan:
+    case Screen::BtTrackers: {
+      static char t[24];
+      int idx[MAX_LIST_ITEMS];
+      snprintf(t, sizeof(t), "%s (%d)", s == Screen::BtScan ? "NEARBY" : "TRACKERS", btRows(s, idx));
+      return t;
+    }
     default: return "";
   }
 }
@@ -237,11 +345,59 @@ void listLabel(Screen s, int i, char *out, size_t n) {
   const RfSettings &cfg = RfSettingsStore::get();
   switch (s) {
     case Screen::MainMenu:
-      snprintf(out, n, "%s", i == 0 ? "IR Tools" : i == 1 ? "RF Tools" : "Set Clock");
+      snprintf(out, n, "%s", i == 0 ? "IR Tools" : i == 1 ? "RF Tools" : i == 2 ? "NFC Tools" : "All Tools");
       break;
+    case Screen::ToolsMenu: {
+      static const char *const kItems[] = {"IR Tools", "RF Tools", "NFC Tools", "Bluetooth", "Clock & Wi-Fi", "< Back"};
+      snprintf(out, n, "%s", kItems[i]);
+      break;
+    }
+    case Screen::BtMenu:
+      if (i == 3) {
+        snprintf(out, n, "Studio Link: %s", Bt::mode() != Bt::Mode::Link ? "Off" : Bt::connected() ? "Live" : "On");
+      } else {
+        static const char *const kItems[] = {"Scanner", "Tracker Detector", "Remote & Keyboard", "", "Unpair All", "< Back"};
+        snprintf(out, n, "%s", kItems[i]);
+      }
+      break;
+    case Screen::BtRemoteMenu: {
+      static const char *const kItems[] = {"Media Controls", "Slide Clicker", "Camera Shutter",
+                                           "Type on Device", "Mouse Jiggler", "< Back"};
+      snprintf(out, n, "%s", kItems[i]);
+      break;
+    }
+    case Screen::BtRemote: {
+      const RemoteAction *a;
+      const int count = remoteActions(&a);
+      if (i >= count) snprintf(out, n, "< Back");
+      else if (!a) snprintf(out, n, "Jiggler: %s", Bt::jiggler() ? "On" : "Off");
+      else snprintf(out, n, "%s", a[i].label);
+      break;
+    }
+    case Screen::BtScan:
+    case Screen::BtTrackers: {
+      int idx[MAX_LIST_ITEMS];
+      const int rows = btRows(s, idx);
+      if (i >= rows) {
+        snprintf(out, n, "< Back");
+      } else if (s == Screen::BtScan) {
+        const BtDevice &d = BtDevices::at(idx[i]);
+        snprintf(out, n, "%-13.13s%4d", BtDevices::label(d), d.rssi);
+      } else {
+        const BtDevice &d = BtDevices::at(idx[i]);
+        const uint32_t now = millis();
+        snprintf(out, n, "%c%-8.8s%4d %2lum", BtDevices::following(d, now) ? '!' : ' ', BtDevices::maker(d),
+                 d.rssi, (unsigned long)((d.lastSeen - d.firstSeen) / 60000));
+      }
+      break;
+    }
     case Screen::IrMenu:
       if (i < NUM_SLOTS) slotLabel(Mode::Ir, i, out, n);
       else snprintf(out, n, "%s", i == IDX_NEW ? "+ New Recording" : "< Back");
+      break;
+    case Screen::NfcMenu:
+      if (i < NUM_SLOTS) slotLabel(Mode::Nfc, i, out, n);
+      else snprintf(out, n, "%s", i == IDX_NEW ? "+ Read Card" : "< Back");
       break;
     case Screen::RfMenu: {
       static const char *const kItems[] = {"Frequency Scanner", "Receive / Record", "Saved Signals",
@@ -292,6 +448,7 @@ void listLabel(Screen s, int i, char *out, size_t n) {
         case 3: snprintf(out, n, "TZ: %s", NetTime::zoneAt(NetTime::zone()).name); break;
         case 4: snprintf(out, n, "Wi-Fi: %.12s", NetTime::hasNetwork() ? NetTime::savedSsid() : "not set"); break;
         case 5: snprintf(out, n, "Sync Now"); break;
+        case 6: snprintf(out, n, "Format: %s", Clock::hour12() ? "12h" : "24h"); break;
         default: snprintf(out, n, "< Back"); break;
       }
       break;
@@ -329,6 +486,17 @@ void startClockEdit() {
 }
 
 void startListening() {
+  if (gMode == Mode::Nfc) {
+    gRecFrom = Screen::NfcMenu;
+    const char *err = "";
+    if (NfcReader::start(err)) {
+      goTo(Screen::RecWaiting);
+    } else {
+      setDetail(err, "Check wiring/power");
+      goTo(Screen::RecError);
+    }
+    return;
+  }
   if (gMode == Mode::Ir) {
     gRecFrom = Screen::IrMenu;
     IrRx::start();
@@ -349,6 +517,7 @@ void startListening() {
 
 void stopListening() {
   if (gMode == Mode::Ir) IrRx::stop();
+  else if (gMode == Mode::Nfc) NfcReader::stop();
   else RfRx::stop();
 }
 
@@ -373,6 +542,10 @@ void startScan() {
 // on a later loop, after the screen has been drawn. gDetailSlot picks the source (-1 = beacon).
 void requestSend(Screen from) {
   gSendFrom = from;
+  if (gMode == Mode::Nfc) {
+    showNotice("CANNOT SEND", "NFC cards are read only", "", from);
+    return;
+  }
 
   if (gMode == Mode::Ir) {
     const IrSignal *s = SignalStore::get(gDetailSlot);
@@ -559,6 +732,16 @@ void saveCapture(const char *name);
 void startSyncScreen(const char *ssid, const char *pass, bool save);
 
 void keyboardDone() {
+  if (gKb.purpose == KbFor::BtType) {
+    if (!Bt::connected()) {
+      showNotice("NOT PAIRED", "Pair \"MIMIC MK1\"", "in its Bluetooth menu", Screen::BtRemoteMenu);
+      return;
+    }
+    Bt::type(gKb.text[0] ? gKb.text : "\n");  // OK on an empty line presses Enter
+    gKb.text[0] = '\0';                       // stay on the keyboard for the next line
+    gDirty = true;
+    return;
+  }
   if (gKb.purpose == KbFor::WifiPass) {
     startSyncScreen(gWifiSsid, gKb.text, true);
   } else if (gNameSlot < 0) {
@@ -567,6 +750,7 @@ void keyboardDone() {
     char name[SLOT_NAME_MAX + 1];
     snprintf(name, sizeof(name), "%.*s", SLOT_NAME_MAX, gKb.text[0] ? gKb.text : "Unnamed");
     if (gMode == Mode::Ir) SignalStore::rename(gNameSlot, name);
+    else if (gMode == Mode::Nfc) NfcStore::rename(gNameSlot, name);
     else RfStorage::rename(gNameSlot, name);
     Serial.printf("[ui] slot %d renamed \"%s\"\n", gNameSlot + 1, name);
     goTo(Screen::SlotDetails);
@@ -581,13 +765,19 @@ void saveCapture(const char *name) {
   if (gMode == Mode::Ir) {
     snprintf(gIrCaptured.name, sizeof(gIrCaptured.name), "%.*s", SLOT_NAME_MAX, name);
     const int slot = SignalStore::save(gIrCaptured);
-    Serial.printf("[ui] saved \"%s\" to IR slot %d (RAM only)\n", name, slot + 1);
+    Serial.printf("[ui] saved \"%s\" to IR slot %d\n", name, slot + 1);
     selectRow(Screen::IrMenu, slot);  // land the cursor on the new recording
     goTo(Screen::IrMenu);
+  } else if (gMode == Mode::Nfc) {
+    snprintf(gNfcCaptured.name, sizeof(gNfcCaptured.name), "%.*s", SLOT_NAME_MAX, name);
+    const int slot = NfcStore::save(gNfcCaptured);
+    Serial.printf("[ui] saved \"%s\" to NFC slot %d\n", name, slot + 1);
+    selectRow(Screen::NfcMenu, slot);
+    goTo(Screen::NfcMenu);
   } else {
     snprintf(gRfCaptured.name, sizeof(gRfCaptured.name), "%.*s", SLOT_NAME_MAX, name);
     const int slot = RfStorage::save(gRfCaptured);
-    Serial.printf("[ui] saved \"%s\" to RF slot %d (RAM only)\n", name, slot + 1);
+    Serial.printf("[ui] saved \"%s\" to RF slot %d\n", name, slot + 1);
     selectRow(Screen::RfSaved, slot);
     goTo(Screen::RfSaved);
   }
@@ -628,35 +818,116 @@ void timerAlarm() {
 
 // ---------------------------------------------------------------- list actions
 
+const char *const kModeNames[] = {"IR", "RF", "NFC"};
+
 void openSlot(Mode mode, Screen from, int slot) {
   gMode = mode;
   gListScreen = from;
   gDetailSlot = slot;
   if (slotUsed(mode, slot)) {
-    Serial.printf("[ui] %s slot %d details\n", mode == Mode::Ir ? "IR" : "RF", slot + 1);
+    Serial.printf("[ui] %s slot %d details\n", kModeNames[(int)mode], slot + 1);
     goTo(Screen::SlotDetails);
   } else {
-    Serial.printf("[ui] %s slot %d empty\n", mode == Mode::Ir ? "IR" : "RF", slot + 1);
+    Serial.printf("[ui] %s slot %d empty\n", kModeNames[(int)mode], slot + 1);
     goTo(Screen::NoSignal);
   }
 }
 
 void listSelect(Screen s, int i) {
   switch (s) {
+    case Screen::ToolsMenu:
+      if (i < 3) listSelect(Screen::MainMenu, i);
+      else if (i == 3) goTo(Screen::BtMenu);
+      else if (i == 4) goTo(Screen::ClockMenu);
+      else goTo(Screen::MainMenu);
+      break;
+
+    case Screen::BtMenu:
+      switch (i) {
+        case 0:
+        case 1:
+          if (Bt::mode() != Bt::Mode::Scan) Bt::startScan();
+          menu(i == 0 ? Screen::BtScan : Screen::BtTrackers) = MenuState();
+          goTo(i == 0 ? Screen::BtScan : Screen::BtTrackers);
+          break;
+        case 2:
+          if (Bt::mode() != Bt::Mode::Remote) Bt::startRemote();
+          goTo(Screen::BtRemoteMenu);
+          break;
+        case 3:
+          if (Bt::mode() == Bt::Mode::Link) Bt::stop();
+          else Bt::startLink();
+          gDirty = true;
+          break;
+        case 4:
+          Bt::unpairAll();
+          showNotice("BLUETOOTH", "Pairings forgotten", "Pair again to use", Screen::BtMenu);
+          break;
+        default:
+          if (Bt::mode() == Bt::Mode::Scan || Bt::mode() == Bt::Mode::Remote) Bt::stop();  // the link stays
+          goTo(Screen::ToolsMenu);
+          break;
+      }
+      break;
+
+    case Screen::BtScan:
+    case Screen::BtTrackers: {
+      int idx[MAX_LIST_ITEMS];
+      const int rows = btRows(s, idx);
+      if (i < rows) {
+        snprintf(gBtAddr, sizeof(gBtAddr), "%s", BtDevices::at(idx[i]).addr);
+        gBtFrom = s;
+        goTo(Screen::BtDevice);
+      } else {
+        Bt::stop();
+        goTo(Screen::BtMenu);
+      }
+      break;
+    }
+
+    case Screen::BtRemote: {
+      const RemoteAction *a;
+      if (i >= remoteActions(&a)) leaveRemote();
+      else if (!Bt::connected() && a) showNotice("NOT PAIRED", "Pair \"MIMIC MK1\"", "in its Bluetooth menu", Screen::BtRemote);
+      else remoteDo(i);
+      break;
+    }
+
+    case Screen::BtRemoteMenu:
+      if (i == 5) {
+        Bt::stop();
+        goTo(Screen::BtMenu);
+      } else if (i == (int)RemoteKind::Keyboard) {
+        gRemote = RemoteKind::Keyboard;
+        openKeyboard(KbFor::BtType, "TYPE (OK SENDS)", "", 64, Screen::BtRemoteMenu);
+      } else {
+        gRemote = (RemoteKind)i;
+        menu(Screen::BtRemote) = MenuState();
+        goTo(Screen::BtRemote);
+      }
+      break;
+
     case Screen::MainMenu:
-      if (i == 2) {  // the gear: clock settings
-        goTo(Screen::ClockMenu);
+      if (i == 3) {  // the hamburger: every tool
+        goTo(Screen::ToolsMenu);
         break;
       }
       gMode = static_cast<Mode>(i);
-      Serial.printf("[ui] mode: %s\n", i == 0 ? "IR Tools" : "RF Tools");
+      Serial.printf("[ui] mode: %s Tools\n", kModeNames[i]);
       if (gMode == Mode::Rf && !RfRadio::ready()) RfRadio::begin();  // retry a missing CC1101
-      goTo(i == 0 ? Screen::IrMenu : Screen::RfMenu);
+      goTo(i == 0 ? Screen::IrMenu : i == 1 ? Screen::RfMenu : Screen::NfcMenu);
       break;
 
     case Screen::IrMenu:
       gMode = Mode::Ir;
       if (i < NUM_SLOTS) openSlot(Mode::Ir, Screen::IrMenu, i);
+      else if (i == IDX_NEW) startListening();
+      else goTo(Screen::MainMenu);
+      break;
+
+    case Screen::NfcMenu:
+      gMode = Mode::Nfc;
+      if (i < NUM_SLOTS) openSlot(Mode::Nfc, Screen::NfcMenu, i);
       else if (i == IDX_NEW) startListening();
       else goTo(Screen::MainMenu);
       break;
@@ -762,7 +1033,11 @@ void listSelect(Screen s, int i) {
           if (NetTime::hasNetwork()) startSyncScreen(nullptr, nullptr, false);
           else showNotice("NO WI-FI", "Set up Wi-Fi first", "Clock > Wi-Fi", Screen::ClockMenu);
           break;
-        default: goTo(Screen::MainMenu); break;
+        case 6:
+          Clock::setHour12(!Clock::hour12());
+          gDirty = true;
+          break;
+        default: goTo(Screen::ToolsMenu); break;
       }
       break;
 
@@ -804,8 +1079,15 @@ void listSelect(Screen s, int i) {
 
 // Receive button on a list screen: start receiving in the current/highlighted mode.
 void listReceiveButton(Screen s) {
-  if (s == Screen::MainMenu) gMode = static_cast<Mode>(menu(s).sel);
-  else if (s == Screen::IrMenu) gMode = Mode::Ir;
+  if (s == Screen::BtRemote) {  // shortcut: back
+    leaveRemote();
+    return;
+  }
+  if (s == Screen::MainMenu) {
+    if (menu(s).sel > 2) return;  // the hamburger has nothing to receive
+    gMode = static_cast<Mode>(menu(s).sel);
+  } else if (s == Screen::IrMenu) gMode = Mode::Ir;
+  else if (s == Screen::NfcMenu) gMode = Mode::Nfc;
   else if (s == Screen::RfMenu) gMode = Mode::Rf;
   else return;
   startListening();
@@ -813,6 +1095,10 @@ void listReceiveButton(Screen s) {
 
 // Transmit button on a list screen: replay the highlighted recording.
 void listTransmitButton(Screen s) {
+  if (s == Screen::BtRemote) {  // shortcut: the remote's main action
+    if (Bt::connected()) remoteDo(0);
+    return;
+  }
   const int sel = menu(s).sel;
   if (s == Screen::RfMenu) {  // no recording highlighted here: open the transmit list instead
     goTo(Screen::RfTxList);
@@ -859,6 +1145,12 @@ void rfLines(const RfRecording &r, bool saved, char *l1, char *l2, char *l3, siz
   else snprintf(l3, n, "RSSI: %d dBm", r.rssiDbm);
 }
 
+void nfcLines(const NfcCard &c, char *l1, char *l2, char *l3, size_t n) {
+  snprintf(l1, n, "%s", NfcCardInfo::typeName(c.type));
+  if (!NfcCardInfo::uidText(c, l2, n)) snprintf(l2, n, "UID: %u bytes", c.uidLen);
+  snprintf(l3, n, "%.*s", (int)n - 1, c.ndef[0] ? c.ndef : "No NDEF record");
+}
+
 }  // namespace
 
 namespace Ui {
@@ -899,6 +1191,35 @@ bool update() {
     return false;
   }
 
+  if (gScreen == Screen::BtScan || gScreen == Screen::BtTrackers) {
+    if (millis() - gLastBtDrawMs >= 1000) {  // re-sort once a second, keeping the highlight on its device
+      gLastBtDrawMs = millis();
+      MenuState &m = menu(gScreen);
+      int idx[MAX_LIST_ITEMS];
+      int n = btRows(gScreen, idx);
+      const bool onBack = m.sel >= n;
+      char addr[18] = "";
+      if (!onBack) snprintf(addr, sizeof(addr), "%s", BtDevices::at(idx[m.sel]).addr);
+      BtDevices::sortByRssi();
+      n = btRows(gScreen, idx);
+      m.sel = n;  // "< Back" unless the device is still listed
+      if (!onBack)
+        for (int i = 0; i < n; i++)
+          if (!strcmp(BtDevices::at(idx[i]).addr, addr)) m.sel = i;
+      ensureVisible(m, listRows(gScreen));
+      gDirty = true;
+    }
+    return false;
+  }
+  if (gScreen == Screen::BtFinder || gScreen == Screen::BtDevice || gScreen == Screen::BtRemote ||
+      gScreen == Screen::BtMenu || gScreen == Screen::BtRemoteMenu) {
+    if (millis() - gLastBtDrawMs >= 250) {  // live signal, pairing state
+      gLastBtDrawMs = millis();
+      gDirty = true;
+    }
+    return false;
+  }
+
   if (gScreen == Screen::MainMenu) {
     // Redraw every whale animation step, and the instant the second changes so the colon and
     // seconds bar flip right on the second.
@@ -932,7 +1253,17 @@ bool update() {
 
   if (gScreen != Screen::RecWaiting) return false;
 
-  if (gMode == Mode::Ir) {
+  if (gMode == Mode::Nfc) {
+    const char *err = "";
+    switch (NfcReader::poll(gNfcCaptured, err)) {
+      case NfcReader::Status::Card: goTo(Screen::RecDetected); break;
+      case NfcReader::Status::Error:
+        setDetail(err, "Try again or cancel");
+        goTo(Screen::RecError);
+        break;
+      case NfcReader::Status::None: break;
+    }
+  } else if (gMode == Mode::Ir) {
     const char *err = "";
     switch (IrRx::poll(gIrCaptured, err)) {
       case IrRx::Status::Signal:
@@ -980,7 +1311,14 @@ bool update() {
   return false;
 }
 
-bool keepAwake() { return gScreen == Screen::TimerAlarm || gScreen == Screen::Syncing; }
+void storageChanged() {
+  if (gScreen == Screen::SlotDetails || gScreen == Screen::NoSignal) goTo(gListScreen);
+  gDirty = true;
+}
+
+bool keepAwake() {
+  return gScreen == Screen::TimerAlarm || gScreen == Screen::Syncing || gScreen == Screen::BtFinder;
+}
 
 void handle(Controls::Event e) {
   using Controls::Event;
@@ -1120,6 +1458,16 @@ void handle(Controls::Event e) {
       }
       break;
 
+    case Screen::BtDevice:
+      if (rotate) toggleButton();
+      else if (e == Event::Press && gButton == 0) goTo(Screen::BtFinder);
+      else if (e == Event::Press || e == Event::RxButton) goTo(gBtFrom);
+      break;
+
+    case Screen::BtFinder:
+      if (e == Event::Press || e == Event::RxButton) goTo(Screen::BtDevice);
+      break;
+
     case Screen::NoSignal:
       if (e == Event::Press) goTo(gListScreen);
       break;
@@ -1129,6 +1477,18 @@ void handle(Controls::Event e) {
       break;
 
     case Screen::SlotDetails:
+      if (gMode == Mode::Nfc) {  // [Rename] [Back]: a read card can't be sent
+        if (rotate) {
+          toggleButton();
+        } else if (e == Event::Press && gButton == 0) {
+          gNameSlot = gDetailSlot;
+          openKeyboard(KbFor::SlotName, "RENAME", NfcStore::get(gDetailSlot)->name, SLOT_NAME_MAX,
+                       Screen::SlotDetails);
+        } else if (e == Event::Press) {
+          goTo(gListScreen);
+        }
+        break;
+      }
       if (rotate) {
         gButton = (gButton + step + 3) % 3;
         gDirty = true;
@@ -1231,9 +1591,16 @@ void render() {
     case Screen::RfBand:
     case Screen::RfPreset:
     case Screen::RfRxMode:
+    case Screen::NfcMenu:
     case Screen::ClockMenu:
     case Screen::ZoneList:
-    case Screen::WifiList: {
+    case Screen::WifiList:
+    case Screen::ToolsMenu:
+    case Screen::BtMenu:
+    case Screen::BtRemoteMenu:
+    case Screen::BtRemote:
+    case Screen::BtScan:
+    case Screen::BtTrackers: {
       char text[MAX_LIST_ITEMS][24];
       const char *labels[MAX_LIST_ITEMS];
       const int n = listCount(gScreen);
@@ -1243,11 +1610,11 @@ void render() {
       }
       const MenuState &m = menu(gScreen);
       if (gScreen == Screen::MainMenu) {
-        static const char *const kTabs[] = {"IR", "RF", Display::ICON_GEAR};  // same order as listLabel()
+        static const char *const kTabs[] = {"IR", "RF", "NFC", Display::ICON_MENU};  // same order as listLabel()
         char clockStr[6];
-        Clock::format(clockStr, sizeof(clockStr));
-        Display::drawHome(FW_TITLE, clockStr, Clock::second(), kTabs, 3, m.sel, "SELECT TOOL",
-                          millis() / WHALE_TICK_MS);
+        const char ampm = Clock::formatDisplay(clockStr, sizeof(clockStr));
+        Display::drawHome(FW_TITLE, clockStr, Clock::second(), kTabs, 4, m.sel, "SELECT TOOL",
+                          millis() / WHALE_TICK_MS, Battery::percent(), Bt::mode() != Bt::Mode::Off, ampm);
       } else {
         Display::drawList(listTitle(gScreen), labels, n, m.sel, m.top, nullptr);
       }
@@ -1323,15 +1690,53 @@ void render() {
                                    : (millis() / 300) % 4 == 2 ? ". ." : ". . .");
       break;
 
+    case Screen::BtDevice:
+    case Screen::BtFinder: {
+      const int i = BtDevices::find(gBtAddr);
+      const uint32_t now = millis();
+      if (i < 0) {
+        Display::drawInfo("BLUETOOTH", "Device gone");
+        break;
+      }
+      const BtDevice &d = BtDevices::at(i);
+      const bool here = BtDevices::present(d, now);
+      if (gScreen == Screen::BtDevice) {
+        const char *maker = BtDevices::maker(d);
+        snprintf(l1, sizeof(l1), "%s%s", maker[0] ? maker : "Unknown maker",
+                 BtDevices::following(d, now) ? "  FOLLOWING?" : "");
+        snprintf(l2, sizeof(l2), "%s", d.addr);
+        if (here) snprintf(l3, sizeof(l3), "%d dBm, near %lu min", d.rssi, (unsigned long)((now - d.firstSeen) / 60000));
+        else snprintf(l3, sizeof(l3), "Out of range");
+        Display::drawSignal(BtDevices::label(d), l1, l2, l3, "Find", "Back", gButton);
+      } else {
+        // Closeness 0-99 from the smoothed signal (-100 dBm far .. -30 dBm touching). The
+        // chrono fonts are upper case / digits only, hence the upper-cased name.
+        char title[24], big[8];
+        snprintf(title, sizeof(title), "%.16s", BtDevices::label(d));
+        for (char *c = title; *c; c++) *c = toupper((unsigned char)*c);
+        const int strength = here ? constrain(d.rssiSmooth + 100, 0, 70) : 0;
+        snprintf(big, sizeof(big), "%02d", strength * 99 / 70);
+        const char *hint = !here ? "SIGNAL LOST" : d.rssiSmooth > -50 ? "RIGHT HERE" : d.rssiSmooth > -65 ? "VERY CLOSE"
+                           : d.rssiSmooth > -78 ? "GETTING WARMER" : "FAR AWAY";
+        static const char *const kTabs[] = {"BACK"};
+        Display::drawChrono(title, big, "", strength, 70, kTabs, 1, 0, hint, false);
+      }
+      break;
+    }
+
     case Screen::NoSignal:
       snprintf(l1, sizeof(l1), "SLOT %d", gDetailSlot + 1);
-      Display::drawInfo(l1, "No signal saved");
+      Display::drawInfo(l1, gMode == Mode::Nfc ? "No card saved" : "No signal saved");
       break;
 
     case Screen::SlotDetails:
       strcpy(l1, "?");
       l2[0] = l3[0] = '\0';
-      if (gMode == Mode::Ir) {
+      if (gMode == Mode::Nfc) {
+        const NfcCard *c = NfcStore::get(gDetailSlot);
+        if (c) nfcLines(*c, l1, l2, l3, sizeof(l1));
+        Display::drawSignal(c ? c->name : "NFC CARD", l1, l2, l3, "Rename", "Back", gButton);
+      } else if (gMode == Mode::Ir) {
         const IrSignal *s = SignalStore::get(gDetailSlot);
         if (s) irLines(*s, l1, l2, l3, sizeof(l1));
         Display::drawSignal(s ? s->name : "IR SIGNAL", l1, l2, l3, "Send", "Rename", gButton, "Back");
@@ -1354,7 +1759,9 @@ void render() {
       break;
 
     case Screen::RecWaiting:
-      if (gMode == Mode::Ir) {
+      if (gMode == Mode::Nfc) {
+        Display::drawReceiverWaiting("NFC READER", "Waiting for card...", "Hold card to reader");
+      } else if (gMode == Mode::Ir) {
         Display::drawReceiverWaiting("IR RECEIVER", "Waiting for signal...", "Point remote here");
       } else if (RfSettingsStore::get().rxMode == RfRxMode::RawOok) {
         snprintf(l1, sizeof(l1), "Raw OOK  %.2f MHz", RfSettingsStore::get().freqMHz);
@@ -1369,7 +1776,10 @@ void render() {
       break;
 
     case Screen::RecDetected:
-      if (gMode == Mode::Ir) {
+      if (gMode == Mode::Nfc) {
+        nfcLines(gNfcCaptured, l1, l2, l3, sizeof(l1));
+        Display::drawSignal("CARD READ", l1, l2, l3, "Save", "Retry", gButton);
+      } else if (gMode == Mode::Ir) {
         irLines(gIrCaptured, l1, l2, l3, sizeof(l1));
         Display::drawSignal("SIGNAL DETECTED", l1, l2, l3, "Save", "Retry", gButton);
       } else {

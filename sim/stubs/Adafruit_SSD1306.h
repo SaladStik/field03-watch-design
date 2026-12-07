@@ -11,6 +11,8 @@
 #define SSD1306_SWITCHCAPVCC 0x02
 #define SSD1306_DISPLAYOFF 0xAE
 #define SSD1306_DISPLAYON 0xAF
+#define SSD1306_SEGREMAP 0xA0   // orientation: the sim tracks COMSCANINC (the vertical flip)
+#define SSD1306_COMSCANINC 0xC0
 
 class TwoWire;
 
@@ -21,6 +23,7 @@ class Adafruit_SSD1306 {
   uint8_t *getBuffer() { return buf_; }
   // Display off: the panel goes dark (its RAM is kept, like the real chip); on: shows it again.
   void ssd1306_command(uint8_t c) {
+    if (c == SSD1306_COMSCANINC || c == 0xC8) Sim::setFlipped(c == SSD1306_COMSCANINC);  // 0xC8: normal
     if (c != SSD1306_DISPLAYOFF && c != SSD1306_DISPLAYON) return;
     off_ = c == SSD1306_DISPLAYOFF;
     if (off_) {

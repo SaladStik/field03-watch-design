@@ -1,12 +1,15 @@
 #pragma once
 #include "rf_types.h"
 
-// RAM-only storage for NUM_SLOTS RF recordings. Completely independent of the IR
+// NUM_SLOTS RF recordings, kept in flash (slot_files.h). Completely independent of the IR
 // SignalStore: saving here can never touch an IR recording. FIFO: when all slots are
 // occupied the oldest recording is overwritten.
 namespace RfStorage {
 
-// Stores a copy, stamping it with the next sequence number. Returns the slot index used.
+// Reads every slot from flash (boot, and after a USB import).
+void load();
+
+// Stores a copy (and saves it to flash), stamping it with the next sequence number. Returns the slot index used.
 int save(const RfRecording &rec);
 
 bool used(int slot);

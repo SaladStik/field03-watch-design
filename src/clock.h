@@ -26,7 +26,13 @@ void setTime(uint8_t hour, uint8_t minute);
 // Seconds past the minute, 0-59.
 uint8_t second();
 
-// Formats as "HH:MM" into a buffer of at least 6 bytes.
+// Formats as "HH:MM" (24 hour) into a buffer of at least 6 bytes.
 void format(char *buf, size_t n);
+
+// 12-hour display (saved). formatDisplay() gives "HH:MM" in the chosen format (12-hour: 01-12)
+// and returns 'A' / 'P' in 12-hour mode, 0 in 24-hour mode.
+bool hour12();
+void setHour12(bool on);
+char formatDisplay(char *buf, size_t n);
 
 }  // namespace Clock

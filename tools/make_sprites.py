@@ -129,6 +129,31 @@ ICON_GEAR = [  # the home screen's settings tab (clock menu)
 ]
 
 emit("icon_gear", [[[c == "#" for c in r] for r in ICON_GEAR]])
+
+ICON_MENU = [  # the home screen's last tab: every tool (hamburger menu)
+    "#########",
+    "#########",
+    ".........",
+    "#########",
+    "#########",
+    ".........",
+    "#########",
+    "#########",
+    ".........",
+]
+
+ICON_BT = [  # home screen, left of the battery: Bluetooth is on
+    "..#..",
+    "..##.",
+    "#.#.#",
+    ".###.",
+    "#.#.#",
+    "..##.",
+    "..#..",
+]
+
+emit("icon_menu", [[[c == "#" for c in r] for r in ICON_MENU]])
+emit("icon_bt", [[[c == "#" for c in r] for r in ICON_BT]])
 emit("whale_body", [body, breath])
 emit("whale_spout", spout_frames)
 emit("whale_glint", glint_frames)

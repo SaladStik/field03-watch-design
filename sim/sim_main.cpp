@@ -35,7 +35,17 @@ SDL_Texture *gTex = nullptr;
 const char *gFramesPrefix = nullptr;  // --frames: save every frame the firmware sends
 int gFrameNo = 0;
 constexpr int SCALE = 6;
-constexpr uint32_t ON = 0xFFD8ECFF, OFF = 0xFF05080C;  // ARGB: pale blue-white on near black
+// The ELEGOO 0.96 in panel is monochrome with fixed colours: a yellow strip over its first 16
+// rows, blue below. ARGB.
+constexpr uint32_t YELLOW = 0xFFFFD21A, BLUE = 0xFF3CBEFF, OFF = 0xFF05080C;
+constexpr int YELLOW_ROWS = 16;
+bool gFlipped = false;  // the picture is drawn rotated 180 degrees on the panel
+
+uint32_t colorAt(int i) {
+  if (!gFrame[i]) return OFF;
+  const int y = i / Sim::W;
+  return (gFlipped ? y >= Sim::H - YELLOW_ROWS : y < YELLOW_ROWS) ? YELLOW : BLUE;
+}
 
 bool saveBmp(const char *path);
 
@@ -44,7 +54,7 @@ bool saveBmp(const char *path);
 void present() {
   if (!gRen) return;
   uint32_t px[Sim::W * Sim::H];
-  for (int i = 0; i < Sim::W * Sim::H; i++) px[i] = gFrame[i] ? ON : OFF;
+  for (int i = 0; i < Sim::W * Sim::H; i++) px[i] = colorAt(i);
   SDL_UpdateTexture(gTex, nullptr, px, Sim::W * 4);
   SDL_RenderClear(gRen);
   SDL_RenderCopy(gRen, gTex, nullptr, nullptr);
@@ -60,7 +70,7 @@ bool saveBmp(const char *path) {
   for (int y = 0; y < Sim::H * S; y++) {
     uint8_t *row = (uint8_t *)s->pixels + y * s->pitch;
     for (int x = 0; x < Sim::W * S; x++) {
-      const uint32_t c = gFrame[(y / S) * Sim::W + x / S] ? ON : OFF;
+      const uint32_t c = colorAt((y / S) * Sim::W + x / S);
       row[3 * x] = c >> 16;
       row[3 * x + 1] = c >> 8;
       row[3 * x + 2] = c;
@@ -92,6 +102,7 @@ bool scriptKey(char k) {
     case '2': Sim::injectRfPacket(); return true;
     case '3': Sim::injectOok(); return true;
     case '4': Sim::injectNoise(); return true;
+    case '5': Sim::injectNfc(); return true;
     case 'w': runFor(500); return true;
     case ' ': return true;
   }
@@ -130,7 +141,7 @@ int interactive(bool fullscreen) {
   gTex = tex;
   SDL_RenderSetLogicalSize(ren, Sim::W, Sim::H);
   SDL_RenderSetIntegerScale(ren, SDL_TRUE);
-  puts("[sim] arrows/wheel rotate, Enter press, R/T buttons, 1 IR, 2 RF packet, 3 OOK, 4 noise, S screenshot,"
+  puts("[sim] arrows/wheel rotate, Enter press, R/T buttons, 1 IR, 2 RF packet, 3 OOK, 4 noise, 5 NFC card, S screenshot,"
        " F fullscreen, Esc quit");
 
   setup();
@@ -158,6 +169,7 @@ int interactive(bool fullscreen) {
         case SDLK_2: scriptKey('2'); break;
         case SDLK_3: scriptKey('3'); break;
         case SDLK_4: scriptKey('4'); break;
+        case SDLK_5: scriptKey('5'); break;
         case SDLK_s: saveBmp("screenshot.bmp"); break;
       }
     }
@@ -170,6 +182,8 @@ int interactive(bool fullscreen) {
   return 0;
 }
 }  // namespace
+
+void Sim::setFlipped(bool flipped) { gFlipped = flipped; }
 
 void Sim::showFrame(const uint8_t *px) {
   memcpy(gFrame, px, sizeof(gFrame));

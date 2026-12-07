@@ -122,8 +122,15 @@ void forget() {
   Serial.println("[time] saved network forgotten");
 }
 
-void startScan() {
+// Wi-Fi on at reduced transmit power: scanning and fetching the time work fine at 8.5 dBm, and
+// the radio's current spikes are much smaller, so a weak USB / battery supply doesn't brown out.
+void radioOn() {
   WiFi.mode(WIFI_STA);
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
+}
+
+void startScan() {
+  radioOn();
   WiFi.disconnect();
   gScanCount = WiFi.scanNetworks(true) == WIFI_SCAN_FAILED ? -2 : -1;
 }
@@ -142,7 +149,7 @@ void startSync(const char *ssid, const char *pass, bool save) {
     return;
   }
   gLastAttemptMs = millis();
-  WiFi.mode(WIFI_STA);
+  radioOn();
   WiFi.begin(gTrySsid, gTryPass);
   gState = State::Connecting;
   gPhaseMs = millis();

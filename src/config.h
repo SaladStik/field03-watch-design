@@ -20,13 +20,13 @@ constexpr bool ENCODER_REVERSE = false;       // set true if clockwise moves UP
 constexpr uint32_t BUTTON_DEBOUNCE_MS = 30;   // switch must be stable this long
 
 // ---- IR receiver (PROPOSED pin; confirm the module's pinout before wiring) ----
-constexpr int PIN_IR_RX = 27;
+constexpr int PIN_IR_RX = 26;
 constexpr uint16_t IR_RAW_MAX = 750;       // must match -DRAW_BUFFER_LENGTH in platformio.ini (fits AC remotes)
 constexpr uint32_t IR_HOLDOFF_MS = 400;    // ignore frames this long after (re)starting
 
 // ---- IR transmitter (PROPOSED pin; drive the LED through a transistor, see README notes) ----
-// GPIO26: free (OLED 21/22, encoder 32/33/25, IR RX 27), not a strapping pin, output-capable.
-constexpr int PIN_IR_TX = 26;
+// GPIO27: free (OLED 21/22, encoder 32/33/25, IR RX 26), not a strapping pin, output-capable.
+constexpr int PIN_IR_TX = 27;
 constexpr int IR_TX_REPEATS = 0;           // extra frames after the first (most protocols)
 constexpr int IR_TX_REPEATS_SONY = 2;      // Sony devices expect 3 frames in total
 constexpr bool IR_TX_FORCE_RAW = false;    // true = always replay recorded pulses, never re-encode
@@ -46,6 +46,18 @@ constexpr int PIN_CC_MISO = 19;
 constexpr int PIN_CC_MOSI = 23;
 constexpr int PIN_CC_CSN = 17;
 constexpr int PIN_CC_GDO0 = 16;
+
+// ---- PN532 NFC reader (I2C mode; shares SDA/SCL with the OLED, address 0x24) ----
+// IRQ goes low when a card has been read, so the UI never blocks waiting for one.
+constexpr int PIN_NFC_IRQ = 4;
+constexpr int NFC_NDEF_MAX = 40;           // characters of a URI/text record kept per card
+
+// ---- Battery (1-cell LiPo through the charge/boost module) ----
+// BAT+ -> 100k -> GPIO35 -> 100k -> GND. GPIO35 is input-only ADC1, which works with Wi-Fi on.
+constexpr int PIN_BATTERY = 35;
+constexpr float BATTERY_DIVIDER = 2.0f;    // cell voltage / pin voltage
+constexpr uint16_t BATTERY_PRESENT_MV = 2500;  // below this: no battery connected
+constexpr uint32_t BATTERY_READ_MS = 5000;
 
 // ---- RF radio defaults ----
 // CONFIRM YOUR MODULE'S BAND FIRST (315 / 433 / 868 / 915 MHz boards exist; the antenna and
@@ -109,9 +121,15 @@ constexpr uint32_t NTP_RESYNC_MS = 6UL * 60 * 60 * 1000;  // background re-sync 
 // ---- Stopwatch / timer screens ----
 constexpr uint32_t CHRONO_REDRAW_MS = 50;  // stopwatch hundredths update this often
 
+// ---- Power ----
+// The ESP32 resets itself when its supply dips too low (a "brownout"). A weak USB cable / port can
+// dip whenever Wi-Fi or Bluetooth starts. true keeps running through the dips instead, but a deep
+// dip can then crash it or corrupt saved data. Set back to false once it runs from the battery /
+// boost module or has a 470-1000 uF capacitor across 3V3 and GND.
+constexpr bool DISABLE_BROWNOUT_RESET = false;
+
 // ---- Screen sleep ----
-constexpr uint32_t SCREEN_IDLE_MS = 10000;  // no input this long -> CRT switch-off, panel off.
-                                            // Short for testing; something like 30 s suits real use.
+constexpr uint32_t SCREEN_IDLE_MS = 10UL * 60 * 1000;  // 10 min: no input this long -> CRT switch-off, panel off.
 
 // ---- Home screen whale (asm/whale.asm, art in tools/whale_art.py) ----
 constexpr int WHALE_X = 86;                // canvas top-left on screen (canvas is 42 x 59)
@@ -124,3 +142,4 @@ constexpr int SLOT_NAME_MAX = 12;          // characters in a recording's name  
 constexpr int LIST_ROWS = 4;               // visible list rows below the title
 
 constexpr const char *FW_TITLE = "MIMIC MK1";
+constexpr const char *FW_VERSION = "1.1.0";  // shown in MIMIC Studio (tools/mimic_studio.py)

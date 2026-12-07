@@ -9,6 +9,7 @@ uint32_t gEpochSeconds = 0;  // seconds since midnight, wraps at 86400
 uint32_t gBaseMs = 0;        // millis() value that gEpochSeconds corresponds to
 uint32_t gLastSaveMs = 0;
 bool gSynced = false;        // following the NTP-set system time
+bool gHour12 = false;        // show 12-hour time with AM / PM
 constexpr uint32_t SAVE_INTERVAL_MS = 60000;  // persist at most once a minute while idle
 
 void save() {
@@ -28,6 +29,7 @@ void begin() {
   uint32_t sec = 0;
   if (prefs.begin("flipper", true)) {
     sec = prefs.getUInt("clockSec", 0);
+    gHour12 = prefs.getUInt("clock12", 0) != 0;
     prefs.end();
   }
   gEpochSeconds = sec % 86400;
@@ -82,6 +84,28 @@ void setTime(uint8_t hour, uint8_t minute) {
 }
 
 uint8_t second() { return gEpochSeconds % 60; }
+
+bool hour12() { return gHour12; }
+
+void setHour12(bool on) {
+  gHour12 = on;
+  Preferences prefs;
+  if (prefs.begin("flipper", false)) {
+    prefs.putUInt("clock12", on);
+    prefs.end();
+  }
+}
+
+char formatDisplay(char *buf, size_t n) {
+  const uint8_t h = (gEpochSeconds / 3600) % 24;
+  const uint8_t m = (gEpochSeconds / 60) % 60;
+  if (!gHour12) {
+    snprintf(buf, n, "%02u:%02u", h, m);
+    return 0;
+  }
+  snprintf(buf, n, "%02u:%02u", h % 12 ? h % 12 : 12, m);  // 0:xx is 12 AM, 12:xx is 12 PM
+  return h < 12 ? 'A' : 'P';
+}
 
 void format(char *buf, size_t n) {
   const uint8_t h = (gEpochSeconds / 3600) % 24;

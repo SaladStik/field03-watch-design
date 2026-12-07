@@ -31,6 +31,7 @@ typedef bool boolean;
 #define INPUT 0
 #define OUTPUT 1
 #define INPUT_PULLUP 2
+#define OUTPUT_OPEN_DRAIN 3
 #define PROGMEM
 #define IRAM_ATTR
 
@@ -49,10 +50,18 @@ T constrain(T v, L lo, H hi) { return v < lo ? (T)lo : v > hi ? (T)hi : v; }
 #define _swap_int16_t(a, b) { int16_t t = a; a = b; b = t; }
 #endif
 
+// Output goes to stdout (flushed per line, so a PC tool on a pipe sees replies at once);
+// input comes from stdin without blocking (sim_hw.cpp), standing in for the USB serial port.
 class HardwareSerial : public Print {
  public:
   void begin(unsigned long) {}
-  size_t write(uint8_t c) override { return fputc(c, stdout) == EOF ? 0 : 1; }
+  size_t write(uint8_t c) override {
+    if (fputc(c, stdout) == EOF) return 0;
+    if (c == '\n') fflush(stdout);
+    return 1;
+  }
   using Print::write;
+  int available();
+  int read();
 };
 extern HardwareSerial Serial;
