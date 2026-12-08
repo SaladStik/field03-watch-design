@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MIMIC Studio</title>
+<style>
+  @font-face { font-family: "Russo One"; src: url("../fonts/RussoOne-Regular.ttf"); }
+  :root {
+    --bg: #131416; --side: #1a1b1e; --raise: #1f2023; --line: #2b2c30; --line2: #232427;
+    --text: #e4e4e6; --dim: #8b8d93; --faint: #5a5c62;
+    --accent: #ffd21a; --red: #f0646e; --ok: #5ccf8a; --sel: #2c4a6e; --selline: #4a86c8;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: grid; grid-template-columns: 196px 1fr; grid-template-rows: 1fr 26px;
+         background: var(--bg); color: var(--text); overflow: hidden; user-select: none; cursor: default;
+         font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  button { font: inherit; color: var(--text); background: var(--raise); border: 1px solid var(--line);
+           border-radius: 5px; padding: 4px 12px; cursor: default; }
+  button:hover:not(:disabled) { border-color: #3d3e43; }
+  button:active:not(:disabled) { background: #26272b; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1a1600; font-weight: 600; }
+  button:disabled { opacity: .4; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  [hidden] { display: none !important; }
+
+  /* sidebar */
+  aside { grid-row: 1 / 3; background: var(--side); border-right: 1px solid var(--line);
+          display: flex; flex-direction: column; padding: 16px 10px; }
+  .logo { font: 17px "Russo One", sans-serif; color: var(--accent); font-style: italic; padding: 0 8px 14px; }
+  .logo span { color: var(--dim); }
+  nav h3 { margin: 14px 10px 4px; font-size: 11px; font-weight: 600; color: var(--faint); }
+  nav button { display: flex; width: 100%; align-items: center; gap: 8px; background: none; border: 0;
+               border-radius: 5px; padding: 5px 10px; color: var(--dim); margin-bottom: 1px; }
+  nav button:hover:not(:disabled) { color: var(--text); }
+  nav button.active { background: #2a2b2f; color: var(--text); }
+  nav button.drop { background: var(--sel); color: var(--text); }
+  nav button:disabled { opacity: .35; }
+  nav .count { margin-left: auto; font-size: 11px; color: var(--faint); }
+  nav .dotk { width: 8px; height: 8px; border-radius: 2px; }
+  .device-meta { margin-top: auto; padding: 10px; border-top: 1px solid var(--line); color: var(--dim); }
+  .device-meta b { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+  .state { display: inline-block; width: 7px; height: 7px; margin-right: 6px; background: var(--faint); }
+  .state.on { background: var(--ok); }
+
+  main { overflow: auto; padding: 28px 32px; position: relative; }
+  main.explorer { padding: 0; display: grid; grid-template-rows: 44px 1fr; grid-template-columns: 1fr 250px; overflow: hidden; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; letter-spacing: -.2px; }
+  .sub { color: var(--dim); margin: 0 0 24px; }
+  footer { grid-column: 2; border-top: 1px solid var(--line); background: var(--side); color: var(--dim);
+           padding: 4px 14px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  footer.err { color: var(--red); }
+
+  /* watch */
+  .watch { width: fit-content; background: #0c0c0d; border: 1px solid #2f3034; border-radius: 22px; padding: 22px 22px 18px; }
+  .oled { position: relative; width: 512px; height: 256px; background: #000; }
+  canvas { display: block; width: 512px; height: 256px; image-rendering: pixelated; }
+  .oled .note { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); }
+  .keys { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 18px; gap: 14px; }
+  .keys .side { display: flex; gap: 8px; }
+  .keys .side:last-child { justify-content: flex-end; }
+  .hw { width: 52px; height: 30px; padding: 0; border-radius: 4px; background: #1b1c1f; border-color: #34353a;
+        color: var(--dim); font-size: 11px; font-weight: 600; letter-spacing: .5px; }
+  .hw:active { background: #2a2b2f; color: var(--text); }
+  .enc { display: flex; align-items: center; gap: 6px; }
+  .enc .hw { width: 34px; }
+  .enc .knob { width: 44px; height: 44px; border-radius: 50%; }
+  .device-grid { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; margin: 4px 0 24px; }
+  dt { color: var(--dim); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .keyhint { color: var(--faint); margin-top: 12px; font-size: 12px; }
+  kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; color: var(--dim); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* explorer */
+  .pathbar { grid-column: 1 / 3; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+             border-bottom: 1px solid var(--line); }
+  .pathbar .crumb { color: var(--dim); }
+  .pathbar .crumb b { color: var(--text); font-weight: 600; }
+  .pathbar .grow, .net .grow { flex: 1; }
+  .pathbar button { padding: 3px 10px; }
+  .files { overflow: auto; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, 128px);
+           grid-auto-rows: 132px; gap: 8px; align-content: start; outline: none; }
+  .files.drop { background: #1a2433; box-shadow: inset 0 0 0 2px var(--selline); }
+  .tile { border-radius: 6px; padding: 10px 6px 6px; text-align: center; border: 1px solid transparent; position: relative; }
+  .tile svg { display: block; margin: 0 auto 6px; }
+  .tile .fname { padding: 1px 4px; border-radius: 3px; overflow-wrap: anywhere; line-height: 1.3;
+                 display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .fsub { color: var(--faint); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile.sel svg { filter: brightness(1.25); }
+  .tile.sel { background: #1f2530; }
+  .tile.sel .fname { background: var(--sel); }
+  .tile.empty .slotbox { width: 48px; height: 56px; margin: 0 auto 6px; border: 1px dashed #3a3b40; border-radius: 4px;
+                         display: grid; place-items: center; color: var(--faint); font-size: 12px; }
+  .tile.empty .fname { color: var(--faint); }
+  .tile.drop { border-color: var(--selline); background: #1a2433; }
+  .tile.drop .slotbox { border-color: var(--selline); border-style: solid; }
+  .tile input { font: inherit; width: 100%; color: var(--text); background: var(--bg); border: 1px solid var(--selline);
+                border-radius: 3px; padding: 1px 3px; text-align: center; }
+  .info { border-left: 1px solid var(--line); padding: 20px 18px; overflow: auto; }
+  .info .big { display: block; margin: 6px auto 14px; }
+  .info h2 { font-size: 14px; font-weight: 600; margin: 0 0 14px; text-align: center; overflow-wrap: anywhere; }
+  .info dl { grid-template-columns: 70px 1fr; gap: 6px 10px; font-size: 12px; }
+  .info .row button { flex: 1; }
+  .info p { color: var(--dim); font-size: 12px; }
+  .menu { position: fixed; z-index: 10; min-width: 190px; padding: 4px; background: #232428; border: 1px solid #3a3b40;
+          border-radius: 7px; box-shadow: 0 8px 24px #0008; }
+  .menu div { display: flex; padding: 4px 10px; border-radius: 4px; }
+  .menu div:hover { background: var(--selline); }
+  .menu div span { margin-left: auto; color: var(--faint); padding-left: 16px; }
+  .menu div:hover span { color: var(--text); }
+  .menu hr { border: 0; border-top: 1px solid #3a3b40; margin: 4px 6px; }
+  .menu .danger { color: var(--red); }
+  .menu .danger:hover { background: #6e2a30; color: var(--text); }
+
+  /* settings: grouped rows, label left and control right */
+  .group { max-width: 640px; margin-bottom: 26px; }
+  .group h2 { font-size: 12px; font-weight: 600; color: var(--dim); margin: 0 0 6px 2px; }
+  .rows { border: 1px solid var(--line); border-radius: 8px; background: #17181a; }
+  .set { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 7px 14px; }
+  .set + .set { border-top: 1px solid var(--line2); }
+  .set > label, .set > .lbl { flex: 1; }
+  .set small { display: block; color: var(--faint); font-size: 11px; }
+  select, .set input, .net input { font: inherit; color: var(--text); background: var(--raise); border: 1px solid var(--line);
+                       border-radius: 5px; padding: 3px 6px; }
+  .set input[type=number] { width: 96px; text-align: right; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: var(--raise); padding: 3px 12px; color: var(--dim); }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: #3a3b40; color: var(--text); }
+  .chip { padding: 2px 8px; font-size: 12px; }
+  .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+  .bars i { width: 3px; background: var(--line); border-radius: 1px; }
+  .bars i.on { background: var(--text); }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--raise); color: var(--dim); }
+  .tag.warn { background: #ffd21a; color: #131416; font-weight: 600; }
+  .net { display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-top: 1px solid var(--line2); }
+  .net:hover { background: #1c1d20; }
+  .net .ssid { flex: 1; }
+  .bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+  .bars i { width: 3px; background: var(--faint); }
+  .bars i.lit { background: var(--text); }
+
+  /* firmware */
+  .versions { display: grid; grid-template-columns: repeat(2, 220px); border: 1px solid var(--line); border-radius: 6px; width: fit-content; margin-bottom: 20px; }
+  .versions div { padding: 12px 16px; }
+  .versions div + div { border-left: 1px solid var(--line); }
+  .versions small { display: block; color: var(--dim); }
+  .versions b { font-size: 15px; font-weight: 600; }
+  .progress { width: 460px; height: 4px; background: var(--line); margin: 20px 0 8px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .note-text { color: var(--dim); max-width: 520px; }
+  details { margin-top: 20px; max-width: 720px; }
+  summary { color: var(--dim); }
+  pre { margin: 8px 0 0; height: 200px; overflow: auto; background: #0e0f10; border: 1px solid var(--line);
+        padding: 10px; color: var(--dim); white-space: pre-wrap; user-select: text; }
+
+  .waiting { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 22px; text-align: center; }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="logo">MIMIC <span>Studio</span></div>
+  <nav>
+    <button data-tab="device" disabled>MIMIC MK1</button>
+    <h3>Files</h3>
+    <button data-tab="ir" disabled><i class="dotk" style="background:#ffd21a"></i>IR remotes<span class="count" id="n-ir"></span></button>
+    <button data-tab="rf" disabled><i class="dotk" style="background:#3cbeff"></i>RF signals<span class="count" id="n-rf"></span></button>
+    <button data-tab="nfc" disabled><i class="dotk" style="background:#5ccf8a"></i>NFC cards<span class="count" id="n-nfc"></span></button>
+    <h3>Tools</h3>
+    <button data-tab="settings" disabled>Settings</button>
+    <button data-tab="bluetooth" disabled>Bluetooth</button>
+    <button data-tab="update" disabled>Firmware</button>
+  </nav>
+  <div class="device-meta">
+    <b id="metaName">No device</b>
+    <span class="state" id="metaState"></span><span id="metaText">Not connected</span>
+  </div>
+</aside>
+
+<main id="main">
+  <section id="waiting" class="waiting">
+    <div class="watch"><div class="oled"><canvas id="idle" width="128" height="64"></canvas></div></div>
+    <div>
+      <h1>Connect your MIMIC</h1>
+      <p class="note-text">Plug the watch in with a USB data cable. Studio finds it on its own.</p>
+      <p class="note-text">Or wirelessly: on the watch, turn on Tools &#8250; Bluetooth &#8250; Studio Link, then</p>
+      <button id="bleScan">Connect over Bluetooth...</button>
+      <div id="bleList" class="rows" style="margin:14px auto 0;max-width:360px;text-align:left" hidden></div>
+    </div>
+  </section>
+
+  <section id="tab-device" hidden>
+    <h1>MIMIC MK1</h1>
+    <p class="sub">The watch's screen, live. The buttons below work the watch.</p>
+    <div class="device-grid">
+      <div>
+        <div class="watch">
+          <div class="oled">
+            <canvas id="screen" width="128" height="64"></canvas>
+            <div class="note" id="asleep" hidden>Screen is asleep. Press any button.</div>
+          </div>
+          <div class="keys">
+            <div class="side"><button class="hw" data-k="r">RX</button></div>
+            <div class="enc">
+              <button class="hw" data-k="u" aria-label="Left">&#8592;</button>
+              <button class="hw knob" data-k="p">OK</button>
+              <button class="hw" data-k="d" aria-label="Right">&#8594;</button>
+            </div>
+            <div class="side"><button class="hw" data-k="t">TX</button></div>
+          </div>
+        </div>
+        <div class="keyhint"><kbd>&#8592;</kbd><kbd>&#8595;</kbd> back &nbsp; <kbd>&#8594;</kbd><kbd>&#8593;</kbd> forward &nbsp;
+          <kbd>Return</kbd> press &nbsp; <kbd>R</kbd> receive &nbsp; <kbd>T</kbd> transmit</div>
+      </div>
+      <div>
+        <dl>
+          <dt>Firmware</dt><dd id="dFw"></dd>
+          <dt>Battery</dt><dd id="dBatt"></dd>
+          <dt>Connection</dt><dd id="dPort"></dd>
+        </dl>
+        <div class="row">
+          <button id="backupBtn">Back up all slots...</button>
+          <button id="restoreBtn">Restore backup...</button>
+          <button id="toUsb" hidden>Switch to USB</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="pathbar" id="pathbar" hidden>
+    <span class="crumb">MIMIC MK1 &#8250; <b id="crumb"></b></span>
+    <span class="hint" id="used" style="color:var(--faint)"></span>
+    <span class="grow"></span>
+    <button id="importBtn">Import...</button>
+    <button id="exportBtn" disabled>Copy to Mac...</button>
+  </div>
+  <div class="files" id="files" tabindex="0" hidden></div>
+  <div class="info" id="info" hidden></div>
+
+  <section id="tab-settings" hidden>
+    <h1>Settings</h1>
+    <p class="sub">Changes are sent to the watch and saved as soon as you make them.</p>
+
+    <div class="group"><h2>RADIO (CC1101)</h2><div class="rows">
+      <div class="set"><label for="sBand">Band</label><select id="sBand" data-key="band"></select></div>
+      <div class="set"><label for="sFreq">Frequency<small id="sFreqHint"></small></label>
+        <span id="sPresets" class="row"></span>
+        <input id="sFreq" type="number" step="0.01"> MHz</div>
+      <div class="set"><span class="lbl">Modulation</span>
+        <span class="seg" data-key="mod"><button data-v="fsk">2-FSK</button><button data-v="ook">OOK</button></span></div>
+      <div class="set"><span class="lbl">Receive mode<small>Raw OOK records any on/off remote</small></span>
+        <span class="seg" data-key="rxmode"><button data-v="packet">Packet</button><button data-v="raw">Raw OOK</button></span></div>
+      <div class="set"><label for="sRate">Data rate</label><select id="sRate" data-key="rate"></select></div>
+      <div class="set"><label for="sBw">Receive bandwidth</label><select id="sBw" data-key="bw"></select></div>
+      <div class="set"><label for="sPower">Transmit power<small>Highest allowed is set by RF_TX_POWER_MAX_DBM</small></label>
+        <select id="sPower" data-key="power"></select></div>
+    </div></div>
+
+    <div class="group"><h2>CLOCK</h2><div class="rows">
+      <div class="set"><span class="lbl">Time format</span>
+        <span class="seg" data-key="hour12"><button data-v="0">24-hour</button><button data-v="1">12-hour</button></span></div>
+      <div class="set"><label for="sZone">Time zone</label><select id="sZone" data-key="zone"></select></div>
+      <div class="set"><label for="sTime">Time<small id="sSynced"></small></label>
+        <button class="chip" id="macTime">Use this Mac's time</button>
+        <input id="sTime" type="time"></div>
+    </div></div>
+
+    <div class="group"><h2>WI-FI TIME SYNC</h2><div class="rows">
+      <div class="set"><span class="lbl">Saved network<small id="sWifiState"></small></span>
+        <b id="sWifi" style="font-weight:500"></b>
+        <button class="chip" id="syncNow">Sync now</button><button class="chip" id="forget">Forget</button></div>
+      <div class="set"><span class="lbl">Join a network<small>The watch only turns Wi-Fi on to get the time</small></span>
+        <button class="chip" id="scan">Scan</button></div>
+      <div id="nets"></div>
+    </div></div>
+  </section>
+
+  <section id="tab-bluetooth" hidden>
+    <h1>Bluetooth</h1>
+    <p class="sub">What the watch hears around it. The remote and keyboard are used from the watch itself.</p>
+
+    <div class="group"><h2>RADIO</h2><div class="rows">
+      <div class="set"><span class="lbl">Status<small id="btHint"></small></span>
+        <b id="btMode" style="font-weight:500"></b>
+        <button class="chip" id="btScan">Scan</button><button class="chip" id="btOff">Turn off</button></div>
+      <div class="set"><span class="lbl">Paired phones and computers<small>For Remote &amp; Keyboard</small></span>
+        <button class="chip" id="btUnpair">Unpair all</button></div>
+    </div></div>
+
+    <div class="group"><h2 id="btCount">NEARBY</h2><div class="rows" id="btList"></div></div>
+  </section>
+
+  <section id="tab-update" hidden>
+    <h1>Firmware</h1>
+    <p class="sub">Install a new build. Saved slots, Wi-Fi and settings are kept.</p>
+    <div class="versions">
+      <div><small>On the watch</small><b id="fwDevice">-</b></div>
+      <div><small>Latest build</small><b id="fwBuild">-</b><small id="fwBuilt"></small></div>
+    </div>
+    <div class="row">
+      <button class="primary" id="installBuild">Install latest build</button>
+      <button id="installFile">Choose file...</button>
+    </div>
+    <div class="progress"><i id="fwBar"></i></div>
+    <div class="note-text" id="fwState">Keep the watch plugged in until the install finishes. If it can't
+      connect, hold BOOT on the watch and try again.</div>
+    <details><summary>Log</summary><pre id="fwLog">Nothing installed yet.</pre></details>
+  </section>
+</main>
+
+<div class="menu" id="menu" hidden></div>
+<footer id="status">Starting...</footer>
+
+<script>
+const KIND = { ir: ["IR remotes", "#ffd21a", "IR"], rf: ["RF signals", "#3cbeff", "RF"], nfc: ["NFC cards", "#5ccf8a", "NFC"] };
+const $ = id => document.getElementById(id);
+let api, status = null, slots = {}, tab = "device", busy = false, editing = null;
+let sel = new Set(), anchor = null;
+const isFolder = () => tab in KIND;
+const ids = () => [1, 2, 3, 4, 5].map(i => tab + i);
+const selected = () => [...sel].filter(id => slots[id]);
+
+function say(msg, err) {
+  $("status").textContent = msg;
+  $("status").className = err ? "err" : "";
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// Runs an api call that returns {ok} / {error}. ok null means a dialog was cancelled.
+async function act(call, okMsg) {
+  if (busy) return;
+  busy = true;
+  say("Working...");
+  try {
+    const r = await call();
+    if (r.error) say(r.error, true);
+    else if (r.ok == null) say("");
+    else if (r.ok.refused && r.ok.refused.length) say(`Added ${plural(r.ok.done.length, "file")}. ${r.ok.refused.join("; ")}`, true);
+    else if (okMsg) say(typeof okMsg === "function" ? okMsg(r.ok) : okMsg);
+  } finally { busy = false; }
+  await loadSlots();
+  refresh();
+}
+
+async function loadSlots() {
+  if (!status || !status.connected) return;
+  const r = await api.slots();
+  if (r.ok) slots = r.ok;
+  for (const id of [...sel]) if (!slots[id]) sel.delete(id);
+  renderFiles();
+}
+
+// ---- explorer
+function icon(k, size = 48) {
+  const [, color, label] = KIND[k];
+  return `<svg width="${size}" height="${size * 56 / 48}" viewBox="0 0 48 56">
+    <path d="M5 1.5h27l11.5 11.5v41.5H5z" fill="#26272b" stroke="#47484e"/>
+    <path d="M32 1.5V13h11.5" fill="#303136" stroke="#47484e"/>
+    <path d="M12 20h20M12 25h24M12 30h16" stroke="#3a3b40" stroke-width="2"/>
+    <rect x="9" y="37" width="30" height="12" rx="2" fill="${color}"/>
+    <text x="24" y="46" text-anchor="middle" font-size="8.5" font-weight="700" fill="#141414"
+      font-family="-apple-system, sans-serif">${label}</text></svg>`;
+}
+
+function renderFiles() {
+  for (const k in KIND) $("n-" + k).textContent = Object.keys(slots).filter(id => id.replace(/\d/, "") === k).length || "";
+  if (!isFolder() || editing) return;
+  $("crumb").textContent = KIND[tab][0];
+  $("used").textContent = `${ids().filter(id => slots[id]).length} of 5 slots used`;
+  $("files").innerHTML = ids().map((id, i) => {
+    const s = slots[id];
+    return s
+      ? `<div class="tile ${sel.has(id) ? "sel" : ""}" data-id="${id}">${icon(tab)}
+           <div class="fname">${esc(s.name || id)}</div><div class="fsub">${esc(s.detail)}</div></div>`
+      : `<div class="tile empty" data-id="${id}"><div class="slotbox">${i + 1}</div>
+           <div class="fname">Empty slot</div></div>`;
+  }).join("");
+  $("exportBtn").disabled = !selected().length;
+  renderInfo();
+}
+
+function renderInfo() {
+  const list = selected();
+  if (list.length === 1) {
+    const id = list[0], s = slots[id];
+    $("info").innerHTML = `${icon(tab, 72).replace("<svg", '<svg class="big"')}<h2>${esc(s.name || id)}</h2>
+      <dl><dt>Kind</dt><dd>${KIND[tab][2]}</dd><dt>Slot</dt><dd class="mono">${id}</dd>
+      <dt>Details</dt><dd>${esc(s.detail)}</dd><dt>Size</dt><dd>${s.bytes} bytes</dd>
+      <dt>File</dt><dd class="mono">${esc((s.name || id).replace(/[\/\\:]/g, "-"))}.${id}.mimic</dd></dl>
+      <div class="row"><button data-do="export">Copy to Mac...</button></div>
+      <div class="row" style="margin-top:8px"><button data-do="rename">Rename</button><button data-do="delete">Delete</button></div>`;
+  } else if (list.length > 1) {
+    $("info").innerHTML = `<h2 style="margin-top:20px">${list.length} files selected</h2>
+      <div class="row"><button data-do="export">Copy to Mac...</button><button data-do="delete">Delete</button></div>`;
+  } else {
+    $("info").innerHTML = `<h2 style="margin-top:20px">${KIND[tab][0]}</h2>
+      <p>Drag .mimic files in from Finder, or drag files out of here to save them on your Mac.</p>
+      <p>Drop a file on an empty slot to put it there, or anywhere else to use the next free slot.
+         A backup .zip restores every slot in it.</p>
+      <p><kbd>&#8984;C</kbd> <kbd>&#8984;V</kbd> copy and paste with Finder, <kbd>Return</kbd> or double-click renames,
+         <kbd>&#8984;&#9003;</kbd> deletes.</p>`;
+  }
+}
+
+function select(id, e) {
+  if (!slots[id]) { sel.clear(); renderFiles(); return; }
+  if (e && e.metaKey) { sel.has(id) ? sel.delete(id) : sel.add(id); anchor = id; }
+  else if (e && e.shiftKey && anchor) {
+    const all = ids(), a = all.indexOf(anchor), b = all.indexOf(id);
+    sel = new Set(all.slice(Math.min(a, b), Math.max(a, b) + 1).filter(x => slots[x]));
+  } else if (!sel.has(id) || !e || e.type !== "mousedown") { sel = new Set([id]); anchor = id; }
+  renderFiles();
+}
+
+const doExport = () => selected().length && act(() => api.export(selected()), f => `Copied ${plural(selected().length, "file")} to ${f}`);
+const doCopy = () => selected().length && act(() => api.copy(selected()), n => `${plural(n, "file")} copied. Paste in Finder with ⌘V.`);
+const doPaste = () => act(() => api.paste(tab), r => `Pasted into ${r.done.join(", ")}`);
+async function doDelete() {
+  const list = selected();
+  if (!list.length) return;
+  const what = list.length === 1 ? `"${slots[list[0]].name || list[0]}"` : plural(list.length, "file");
+  if (await api.confirm("Delete from the watch?", `${what} will be removed from the watch. This can't be undone.`))
+    act(() => api.delete_slots(list), `Deleted ${what}`);
+}
+
+function startRename(id) {
+  const name = document.querySelector(`.tile[data-id="${id}"] .fname`);
+  if (!name || !slots[id]) return;
+  editing = id;
+  const input = document.createElement("input");
+  input.maxLength = 12;
+  input.value = slots[id].name;
+  name.replaceWith(input);
+  input.select();
+  const finish = save => {
+    if (editing !== id) return;
+    editing = null;
+    const v = input.value.trim();
+    if (save && v && v !== slots[id].name) act(() => api.rename_slot(id, v), `Renamed to ${v}`);
+    else renderFiles();
+    $("files").focus();
+  };
+  input.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
+  input.onblur = () => finish(true);
+}
+
+// Mouse: click selects, a short drag starts a real macOS drag (to Finder or onto another slot).
+let press = null;
+$("files").addEventListener("mousedown", e => {
+  hideMenu();
+  if (e.button !== 0 || e.target.tagName === "INPUT") return;
+  const t = e.target.closest(".tile");
+  if (!t) { sel.clear(); renderFiles(); return; }
+  const id = t.dataset.id;
+  select(id, e);
+  if (slots[id]) press = { id, x: e.clientX, y: e.clientY };
+});
+document.addEventListener("mousemove", e => {
+  if (!press || Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
+  const list = selected();
+  press = null;
+  if (list.length) { say(`Dragging ${plural(list.length, "file")}...`); api.drag_out(list).then(r => r.error ? say(r.error, true) : say("")); }
+});
+document.addEventListener("mouseup", () => (press = null));
+$("files").addEventListener("dblclick", e => { const t = e.target.closest(".tile"); if (t && slots[t.dataset.id]) startRename(t.dataset.id); });
+
+// Right-click menu
+function hideMenu() { $("menu").hidden = true; }
+$("files").addEventListener("contextmenu", e => {
+  e.preventDefault();
+  const t = e.target.closest(".tile");
+  if (t && slots[t.dataset.id] && !sel.has(t.dataset.id)) select(t.dataset.id);
+  if (!t || !slots[t.dataset.id]) { sel.clear(); renderFiles(); }
+  const any = selected().length;
+  $("menu").innerHTML = any
+    ? `<div data-do="export">Copy to Mac...</div><div data-do="copy">Copy<span>&#8984;C</span></div>
+       ${any === 1 ? '<div data-do="rename">Rename<span>&#8617;</span></div>' : ""}<hr>
+       <div data-do="delete" class="danger">Delete${any > 1 ? ` ${any} files` : ""}<span>&#8984;&#9003;</span></div>`
+    : `<div data-do="import">Import...</div><div data-do="paste">Paste<span>&#8984;V</span></div>`;
+  const m = $("menu");
+  m.hidden = false;
+  m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 6) + "px";
+  m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 6) + "px";
+});
+document.addEventListener("click", e => {
+  const d = e.target.closest("[data-do]");
+  if (!e.target.closest("#menu")) hideMenu();
+  if (!d) return;
+  hideMenu();
+  ({ export: doExport, copy: doCopy, paste: doPaste, delete: doDelete, import: () => act(() => api.import_files(tab), r => `Imported into ${r.done.join(", ")}`),
+     rename: () => selected().length === 1 && startRename(selected()[0]) })[d.dataset.do]();
+});
+document.addEventListener("mousedown", e => { if (!e.target.closest("#menu")) hideMenu(); });
+
+// Drag in from Finder. A drop on an empty or used slot goes there; anywhere else, the next free slot.
+const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+function clearDrop() { document.querySelectorAll(".drop").forEach(x => x.classList.remove("drop")); }
+document.addEventListener("dragover", e => {
+  e.preventDefault();  // never let the window navigate to a dropped file
+  if (!hasFiles(e)) return;
+  clearDrop();
+  const tile = e.target.closest(".tile"), folder = e.target.closest("nav button[data-tab]");
+  if (folder && folder.dataset.tab in KIND) folder.classList.add("drop");
+  else if (tile) tile.classList.add("drop");
+  else if (isFolder() && e.target.closest("#files")) $("files").classList.add("drop");
+  e.dataTransfer.dropEffect = "copy";
+});
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) clearDrop(); });
+document.addEventListener("drop", async e => {
+  e.preventDefault();
+  clearDrop();
+  if (!hasFiles(e) || !status || !status.connected) return;
+  const tile = e.target.closest(".tile"), folder = e.target.closest("nav button[data-tab]");
+  let target = null, kind = isFolder() ? tab : null;
+  if (folder && folder.dataset.tab in KIND) kind = folder.dataset.tab;
+  else if (tile) {
+    target = tile.dataset.id;
+    if (slots[target] && !(await api.confirm("Replace this slot?",
+        `"${slots[target].name}" in ${target} will be replaced by the dropped file.`))) return;
+  }
+  const files = await Promise.all([...e.dataTransfer.files].map(async f => {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return { name: f.name, data: btoa(bin) };
+  }));
+  act(() => api.drop(files, target, kind), r => `Added to ${r.done.join(", ")}`);
+});
+
+// ---- keyboard
+let lastClip = 0;
+document.addEventListener("keydown", e => {
+  if (editing) return;
+  if (tab === "device" && !e.metaKey) {
+    const k = { ArrowLeft: "u", ArrowDown: "u", ArrowRight: "d", ArrowUp: "d", Enter: "p", r: "r", t: "t" }[e.key];
+    if (k) { e.preventDefault(); pressKey(k); }
+    return;
+  }
+  if (!isFolder()) return;
+  const k = e.key.toLowerCase();
+  if (e.metaKey && k === "c") { e.preventDefault(); lastClip = Date.now(); doCopy(); }
+  else if (e.metaKey && k === "v") { e.preventDefault(); lastClip = Date.now(); doPaste(); }
+  else if (e.metaKey && k === "a") { e.preventDefault(); sel = new Set(ids().filter(id => slots[id])); renderFiles(); }
+  else if (k === "backspace" || k === "delete") { e.preventDefault(); doDelete(); }
+  else if (k === "enter" && selected().length === 1) { e.preventDefault(); startRename(selected()[0]); }
+  else if (k === "escape") { sel.clear(); renderFiles(); hideMenu(); }
+  else if (k.startsWith("arrow")) {  // move the selection through the slots
+    e.preventDefault();
+    const used = ids().filter(id => slots[id]);
+    if (!used.length) return;
+    const i = used.indexOf(selected()[0]), step = k === "arrowleft" || k === "arrowup" ? -1 : 1;
+    select(used[i < 0 ? 0 : Math.max(0, Math.min(used.length - 1, i + step))]);
+  }
+});
+// The Edit menu's Copy / Paste land here instead of keydown on some systems.
+document.addEventListener("copy", e => { if (isFolder() && !editing && Date.now() - lastClip > 400) { e.preventDefault(); doCopy(); } });
+document.addEventListener("paste", e => { if (isFolder() && !editing && Date.now() - lastClip > 400) { e.preventDefault(); doPaste(); } });
+
+// ---- settings
+let cfg = null;
+const WIFI = ["", "Connecting", "Getting the time", "Synced", "Failed"];
+async function loadSettings() {
+  const r = await api.settings();
+  if (r.error) return say(r.error, true);
+  cfg = r.ok;
+  renderSettings();
+}
+function fill(sel, items, value) {  // items: [[value, label], ...]; leaves a select being used alone
+  if (document.activeElement === sel) return;
+  sel.innerHTML = items.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  sel.value = value;
+}
+function renderSettings() {
+  if (!cfg) return;
+  const v = cfg.values, o = cfg.options;
+  const bands = o.band.split(" ").map(b => b.split(":"));
+  fill($("sBand"), bands.map((b, i) => [i, `${b[0]}  (${b[1]}-${b[2]} MHz)`]), v.band);
+  const band = bands[+v.band];
+  $("sFreqHint").textContent = `${band[1]} to ${band[2]} MHz in this band`;
+  if (document.activeElement !== $("sFreq")) $("sFreq").value = v.freq;
+  $("sPresets").innerHTML = band[3].split("/").map(p => `<button class="chip" data-freq="${p}">${p}</button>`).join("");
+  fill($("sRate"), o.rate.split(" ").map(x => [x, x + " kbps"]), v.rate);
+  fill($("sBw"), o.bw.split(" ").map(x => [x, x + " kHz"]), v.bw);
+  fill($("sPower"), o.power.split(" ").map(x => [x, x + " dBm"]), v.power);
+  fill($("sZone"), o.zone.split("|").map((z, i) => [i, z]), v.zone);
+  document.querySelectorAll(".seg").forEach(g => g.querySelectorAll("button").forEach(b =>
+    b.classList.toggle("on", b.dataset.v === v[g.dataset.key])));
+  if (document.activeElement !== $("sTime")) $("sTime").value = v.time;
+  $("sSynced").textContent = v.synced === "1" ? "Synced over Wi-Fi" : "Set by hand (drifts a little; Wi-Fi sync fixes it)";
+  $("sWifi").textContent = v.wifi || "None";
+  const [st, ...msg] = v.wifistate.split(" ");
+  $("sWifiState").textContent = +st ? msg.join(" ") : v.wifi ? "Syncs at every start" : "Add one below to set the time automatically";
+  $("syncNow").disabled = $("forget").disabled = !v.wifi;
+}
+async function setSetting(key, value, okMsg) {
+  const r = await api.set_setting(key, value);
+  if (r.error) say(r.error, true);
+  else say(okMsg || "Saved on the watch");
+  await loadSettings();
+}
+document.querySelectorAll("#tab-settings select").forEach(s => s.onchange = () => { s.blur(); setSetting(s.dataset.key, s.value); });
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => setSetting(b.parentNode.dataset.key, b.dataset.v));
+$("sFreq").onchange = () => { $("sFreq").blur(); setSetting("freq", (+$("sFreq").value).toFixed(2)); };
+$("sPresets").onclick = e => { const b = e.target.closest("[data-freq]"); if (b) setSetting("freq", b.dataset.freq); };
+$("sTime").onchange = () => { $("sTime").blur(); if ($("sTime").value) setSetting("time", $("sTime").value); };
+$("macTime").onclick = () => setSetting("time", new Date().toTimeString().slice(0, 5), "Watch set to this Mac's time");
+$("syncNow").onclick = () => setSetting("sync", "", "Syncing the time over Wi-Fi...");
+$("forget").onclick = async () => {
+  if (await api.confirm("Forget this network?", `The watch will stop syncing its time over "${cfg.values.wifi}".`))
+    setSetting("forget", "", "Network forgotten");
+};
+$("scan").onclick = async () => {
+  const r = await api.wifi_scan();
+  if (r.error) return say(r.error, true);
+  $("nets").innerHTML = `<div class="net" style="color:var(--faint)">Scanning...</div>`;
+  for (let i = 0; i < 20; i++) {
+    await new Promise(ok => setTimeout(ok, 700));
+    const l = await api.wifi_list();
+    if (l.error) { $("nets").innerHTML = ""; return say(l.error, true); }
+    if (l.ok) return showNets(l.ok);
+  }
+  $("nets").innerHTML = "";
+  say("The scan didn't finish. Try again.", true);
+};
+function showNets(list) {
+  if (!list.length) { $("nets").innerHTML = `<div class="net" style="color:var(--faint)">No networks found</div>`; return; }
+  $("nets").innerHTML = list.map(([rssi, open, ssid], i) => {
+    const lit = rssi > -55 ? 4 : rssi > -65 ? 3 : rssi > -75 ? 2 : 1;
+    return `<div class="net" data-i="${i}"><span class="bars">${[4, 7, 10, 12].map((h, j) =>
+      `<i style="height:${h}px" class="${j < lit ? "lit" : ""}"></i>`).join("")}</span>
+      <span class="ssid">${esc(ssid)}</span><span class="hint" style="color:var(--faint)">${open ? "Open" : "Secured"}</span>
+      ${open ? "" : `<input type="password" placeholder="Password" maxlength="64" style="width:150px">`}
+      <button class="chip">Join</button></div>`;
+  }).join("");
+  $("nets").querySelectorAll(".net").forEach(row => {
+    const [, open, ssid] = list[row.dataset.i], pass = row.querySelector("input");
+    const join = () => {
+      if (!open && !pass.value) return pass.focus();
+      $("nets").innerHTML = "";
+      setSetting("wifi", ssid + "\t" + (pass ? pass.value : ""), `Joining ${ssid} and syncing the time...`);
+    };
+    row.querySelector("button").onclick = join;
+    if (pass) pass.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") join(); };
+  });
+}
+
+// ---- Bluetooth
+$("bleScan").onclick = async () => {
+  $("bleScan").disabled = true;
+  $("bleList").hidden = false;
+  $("bleList").innerHTML = `<div class="net" style="color:var(--faint)">Looking for watches with Studio Link on...</div>`;
+  const r = await api.ble_scan();
+  $("bleScan").disabled = false;
+  if (r.error) { $("bleList").hidden = true; return say(r.error, true); }
+  if (!r.ok.length) {
+    $("bleList").innerHTML = `<div class="net" style="color:var(--faint)">None found. Is Studio Link on, and the watch close by?</div>`;
+    return;
+  }
+  $("bleList").innerHTML = r.ok.map((w, i) => `<div class="net" data-i="${i}"><span class="ssid">${esc(w.name)}</span>
+    <span class="hint" style="color:var(--faint)">${w.rssi} dBm</span><button class="chip">Connect</button></div>`).join("");
+  $("bleList").querySelectorAll(".net").forEach(row => row.querySelector("button").onclick = async () => {
+    say("Connecting over Bluetooth...");
+    const c = await api.connect_ble(r.ok[row.dataset.i].address);
+    if (c.error) say(c.error, true);
+    else { $("bleList").hidden = true; refresh(); }
+  });
+};
+$("toUsb").onclick = async () => { await api.use_usb(); say("Switched to USB. Plug the watch in."); refresh(); };
+
+// ---- Bluetooth page
+const MODES = {off: "Off", scan: "Scanning", remote: "Remote & Keyboard", link: "Studio Link"};
+function bars(rssi) {  // 4 bars from -95 to -50 dBm
+  const n = Math.max(0, Math.min(4, Math.round((rssi + 95) / 11)));
+  return `<span class="bars">${[4, 7, 10, 12].map((h, i) => `<i style="height:${h}px" class="${i < n ? "on" : ""}"></i>`).join("")}</span>`;
+}
+function showBt(b) {
+  const linked = status && status.ble;
+  $("btMode").textContent = MODES[b.mode] + (b.mode !== "off" && b.mode !== "scan" ? (b.connected ? ", connected" : ", waiting") : "");
+  $("btHint").textContent = linked ? "Changing it needs the USB cable: Bluetooth is carrying this connection"
+    : b.mode === "remote" ? "Scanning stops the remote" : "";
+  $("btScan").disabled = linked || b.mode === "scan";
+  $("btOff").disabled = linked || b.mode === "off";
+  $("btUnpair").disabled = linked;
+  const d = b.devices;
+  $("btCount").textContent = `NEARBY (${d.length})` + (d.some(x => x.following) ? "  -  A TRACKER MAY BE FOLLOWING YOU" : "");
+  $("btList").innerHTML = !d.length
+    ? `<div class="net" style="color:var(--faint)">${b.mode === "scan" ? "Listening..." : "Start a scan to see what's around."}</div>`
+    : [...d].sort((x, y) => (y.following - x.following) || (y.tracker - x.tracker) || (y.rssi - x.rssi)).map(x => `
+      <div class="net">${bars(x.rssi)}
+        <span class="ssid">${esc(x.name || x.maker || "Unknown device")}</span>
+        ${x.following ? `<span class="tag warn">Following? ${x.minutes} min</span>` : x.tracker ? `<span class="tag">Tracker</span>` : ""}
+        <span class="grow"></span>
+        <span class="hint" style="color:var(--faint)">${esc(x.name && x.maker ? x.maker + "  " : "")}${x.rssi} dBm</span>
+        <span class="mono hint" style="color:var(--faint)">${esc(x.address)}</span></div>`).join("");
+}
+async function loadBt(action) {
+  const r = await api.bluetooth(action || null);
+  if (r.error) return say(r.error, true);
+  showBt(r.ok);
+}
+$("btScan").onclick = () => loadBt("scan");
+$("btOff").onclick = () => loadBt("off");
+$("btUnpair").onclick = async () => {
+  if (await api.confirm("Unpair all?", "Forget every phone and computer paired with the watch's remote?")) {
+    await loadBt("unpair");
+    say("Pairings forgotten");
+  }
+};
+
+// ---- pages
+function render() {
+  if (!status) return;
+  const s = status, installing = s.flash.state === "running", on = s.connected || installing;
+  $("waiting").hidden = on;
+  $("main").classList.toggle("explorer", on && isFolder());
+  for (const x of ["device", "settings", "bluetooth", "update"]) $("tab-" + x).hidden = !on || x !== tab;
+  for (const x of ["pathbar", "files", "info"]) $(x).hidden = !on || !isFolder();
+  document.querySelectorAll("nav button").forEach(b => {
+    b.disabled = !on || (installing && b.dataset.tab !== "update");
+    b.classList.toggle("active", on && b.dataset.tab === tab);
+  });
+
+  const i = s.info || {};
+  $("metaState").className = "state" + (s.connected ? " on" : "");
+  $("metaName").textContent = on ? "MIMIC MK1" : "No device";
+  $("metaText").textContent = installing ? "Installing firmware" : !s.connected ? "Not connected" :
+    (s.sim ? "Simulator" : s.ble ? "Bluetooth" : "USB") + (i.battery == null ? "" : `, ${i.battery}%`);
+  if (!on) return;
+
+  $("dFw").textContent = i.version || "-";
+  $("dBatt").textContent = i.battery == null ? "None (USB power)" : i.battery + "%";
+  $("dPort").textContent = s.sim ? "Simulator" : s.ble ? "Bluetooth (Studio Link)" : `USB, ${s.port}`;
+  $("toUsb").hidden = !s.ble;
+
+  const b = s.build;
+  $("fwDevice").textContent = i.version || "-";
+  $("fwBuild").textContent = b ? b.version : "None";
+  $("fwBuilt").textContent = b ? `${b.built}, ${(b.bytes / 1024).toFixed(0)} KB` : "Run pio run to build";
+  $("installBuild").disabled = installing || s.sim || s.ble || !b;
+  $("installFile").disabled = installing || s.sim || s.ble;
+  $("fwBar").style.width = s.flash.progress + "%";
+  if (s.sim) $("fwState").textContent = "Firmware can't be installed on the simulator.";
+  else if (s.ble) $("fwState").textContent = "Firmware installs need the USB cable.";
+  else if (installing) $("fwState").textContent = `Writing ${Math.round(s.flash.progress)}%. Keep the watch plugged in.`;
+  else if (s.flash.state !== "idle") $("fwState").textContent = s.flash.log[s.flash.log.length - 1];
+  if (s.flash.log.length) $("fwLog").textContent = s.flash.log.join("\n");
+}
+
+async function refresh() {
+  const was = status && status.connected;
+  status = await api.status();
+  if (status.connected && !was) { say(`Connected to ${status.sim ? "the simulator" : status.port}`); loadSlots(); }
+  if (!status.connected && was) say(status.error || "Disconnected", true);
+  render();
+}
+
+function showTab(t) {
+  tab = t;
+  sel.clear();
+  $("main").scrollTop = 0;
+  render();
+  if (isFolder()) { renderFiles(); loadSlots(); $("files").focus(); }
+  if (tab === "settings") loadSettings();
+  if (tab === "bluetooth") loadBt();
+}
+document.querySelectorAll("nav button[data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+// ---- OLED: SSD1306 page layout; the top 16 rows of the real panel are yellow
+const OFF = [3, 4, 6];
+function paint(canvas, lit) {
+  const ctx = canvas.getContext("2d"), img = ctx.createImageData(128, 64);
+  for (let y = 0; y < 64; y++) {
+    const c = y < 16 ? [255, 210, 26] : [60, 190, 255];
+    for (let x = 0; x < 128; x++) {
+      const o = (y * 128 + x) * 4;
+      img.data.set(lit(x, y) ? c : OFF, o);
+      img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+const drawFrame = hex => paint($("screen"), (x, y) => (parseInt(hex.substr((x + (y >> 3) * 128) * 2, 2), 16) >> (y & 7)) & 1);
+
+let blink = false;  // waiting: the watch's own blinking block cursor
+setInterval(() => {
+  if ($("waiting").hidden) return;
+  blink = !blink;
+  paint($("idle"), (x, y) => blink && x >= 60 && x < 67 && y >= 36 && y < 46);
+}, 530);
+
+async function screenLoop() {
+  if (status && status.connected && tab === "device" && status.flash.state !== "running") {
+    const r = await api.screen();
+    $("asleep").hidden = r.ok !== "off";
+    if (r.ok && r.ok !== "same" && r.ok !== "off") drawFrame(r.ok);
+  }
+  setTimeout(screenLoop, 120);
+}
+const pressKey = k => status && status.connected && api.key(k);
+document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => pressKey(b.dataset.k));
+
+$("importBtn").onclick = () => act(() => api.import_files(tab), r => `Imported into ${r.done.join(", ")}`);
+$("exportBtn").onclick = doExport;
+$("info").addEventListener("mousedown", e => e.stopPropagation());
+$("backupBtn").onclick = () => act(() => api.backup(), n => `Backed up ${plural(n, "slot")}`);
+$("restoreBtn").onclick = () => act(() => api.restore(), r => `Restored ${plural(r.done.length, "slot")}`);
+$("installBuild").onclick = async () => {
+  if (await api.confirm("Install firmware?", `Install build ${status.build.version} on the watch?`))
+    act(() => api.install_build(), "Installing firmware");
+};
+$("installFile").onclick = () => act(() => api.install_file(), "Installing firmware");
+
+window.addEventListener("pywebviewready", () => {
+  api = window.pywebview.api;
+  refresh();
+  setInterval(refresh, 2000);
+  setInterval(() => tab === "settings" && status && status.connected && loadSettings(), 3000);
+  setInterval(() => tab === "bluetooth" && status && status.connected && loadBt(), 1500);
+  screenLoop();
+});
+</script>
+</body>
+</html>

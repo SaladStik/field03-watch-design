@@ -1,3 +1,335 @@
+# Flipper Smartwatch
+
+A small Flipper-style record-and-replay prototype built on an ESP32, written for a Computer
+Architecture course project (CPSC 3615). It has two modes:
+
+- **IR Tools:** learns infrared remote signals and replays them through an IR LED.
+- **RF Tools:** receives and transmits Sub-GHz radio packets with a CC1101 transceiver.
+
+Each mode has its own five recording slots. A rotary encoder, two buttons and an OLED make up
+the UI.
+
+The IR and RF encode/decode logic is deliberately isolated behind small interfaces so it can
+later be replaced with a **MIPS32 assembly** implementation, which is the end goal of the course
+project.
+
+## Status
+
+| Phase | Feature | State |
+|---|---|---|
+| 1 | SSD1306 OLED + static menu | Working on hardware |
+| 2 | Rotary encoder navigation, sub-screens, debouncing | Implemented |
+| 3 | IR receive and decode (NEC and other protocols), RAM slots | Implemented |
+| 4 | IR transmit / replay (many protocols + raw fallback) | Implemented |
+| 5 | Main menu (IR / RF), CC1101 RF receive and transmit, Receive/Transmit buttons | Implemented |
+| 6 | 5 slots per mode, RF bands + presets, frequency scanner, Packet and Raw OOK receive, RF settings saved to flash | Implemented |
+| 7 | Persistent storage of recordings in flash | Planned |
+| 8 | MIPS32 assembly: RF codec, raw pulse processing and all OLED drawing run as MIPS code in an on-device emulator | Implemented |
+| - | Desktop simulator (OLED in a window, fake IR/RF hardware) | Implemented |
+
+Everything after phase 1 compiles cleanly. Hardware verification of the encoder, IR receiver and
+transmitter, buttons and the CC1101 is still in progress, so treat them as untested on real
+hardware until noted otherwise.
+
+## Documentation
+
+- **[USAGE.md](USAGE.md):** step-by-step guide to using the device (controls, IR, RF, settings).
+- **[WIRING.md](WIRING.md):** schematics, pin tables, netlist, parts list and first power-up checks.
+- This README: overview, building, RF details and code layout.
+
+## Hardware
+
+- ESP32-WROOM-32 dev board
+- SSD1306 128x64 I2C OLED
+- KY-040 style rotary encoder (with push button)
+- 38 kHz IR receiver (VS1838B / TSOP38xx style)
+- 940 nm IR LED driven by an NPN transistor (not directly from a pin)
+- CC1101 Sub-GHz transceiver with antenna (3.3 V only; match the module's band to your antenna)
+- Two push buttons: Receive and Transmit
+
+Wiring and the IR LED driver circuit are in [WIRING.md](WIRING.md).
+
+## Pin assignments
+
+| Function | GPIO |
+|---|---|
+| OLED SDA / SCL | 21 / 22 |
+| Encoder CLK / DT / SW | 32 / 33 / 25 |
+| IR receiver OUT | 27 |
+| IR transmitter (transistor base) | 26 |
+| Receive / Transmit buttons | 13 / 14 (to GND) |
+| CC1101 SCK / MISO / MOSI | 18 / 19 / 23 |
+| CC1101 CSN / GDO0 (GDO2 unused) | 17 / 16 |
+
+All pins are defined in `src/config.h`.
+
+## Building and uploading
+
+Requires [PlatformIO](https://platformio.org/).
+
+```sh
+pio run                  # build
+pio run -t upload        # build and flash
+pio device monitor       # serial monitor, 115200 baud
+```
+
+`platformio.ini` uses the `huge_app.csv` partition table (3 MB app, no OTA) because Wi-Fi does not
+fit the default 1.3 MB. It also pins `upload_port` and `monitor_port` to `/dev/ttyUSB0`. Change them (or remove
+the lines to auto-detect) if your board shows up elsewhere.
+
+Libraries (installed automatically): Adafruit SSD1306 (panel init and transfer only), Adafruit GFX, Arduino-IRremote 4.x,
+RadioLib 7.x.
+
+## MIPS32 assembly
+
+The pure algorithms and all screen drawing are written in **MIPS32 assembly** in [`asm/`](asm/).
+The ESP32 runs them in a small MIPS emulator written in C++:
+
+```
+asm/*.asm  --(tools/embed_asm.py, at build time)-->  src/mips_program_gen.h
+           --(src/mips_asm.cpp, MIPS assembler, at boot)-->  machine code in emulator memory
+           --(src/mips_vm.cpp, MIPS32 CPU emulator)-->  runs when the firmware calls a routine
+```
+
+| File | What it does in MIPS |
+|---|---|
+| `asm/rf_codec.asm` | RF packet frame encode / decode (magic, version, length, checksum) |
+| `asm/rf_pulse.asm` | raw OOK edge timestamps to mark/space pulses, noise check, total length |
+| `asm/gfx.asm` | the OLED framebuffer: clear, pixel, filled / outlined rectangles, scaled 5x7 text, proportional-font text, 1-bit bitmaps, dotted lines |
+| `asm/font.asm` | 5x7 font table (from the Adafruit GFX classic font) |
+| `asm/boot.asm` | BIOS-style loading screen (real init results, barber-pole progress bar), the 80s boot animation, and the transition into the main menu (warp into the sun, white flash, CRT power-on), and the CRT switch-off / switch-on for screen sleep. Animation: striped synthwave sun, scrolling perspective grid, twinkling stars, logo drop with flash and chrome glint, blinking status |
+| `asm/whale.asm` | the home screen whale's animation: breathing, water spout, sunglasses glint |
+| `asm/sprites.asm` | the whale's frames (generated by `tools/make_sprites.py` from the pixel art in `tools/whale_art.py`) |
+| `asm/retrofont.asm` | 80s logo font for the name: Russo One (SIL OFL 1.1, file and licence in `tools/fonts/`), slanted and striped |
+| `asm/titlefont.asm` | MIMIC display font: bold, wide 7 px letters for the home screen (generated by `tools/make_fonts.py`) |
+| `asm/bigfont.asm` | 24 px clock digits with 80s stripe cuts (generated by `tools/make_fonts.py` from Aileron, CC0) |
+
+The C++ wrappers (`rf_codec.cpp`, `rf_pulse.cpp`, `mips_gfx.cpp`) only copy buffers into
+emulator memory and `call` a label. `display.cpp` lays out each screen, and every pixel is
+drawn by `gfx.asm`. The Adafruit SSD1306 driver only initialises the panel and sends the finished
+1 KB framebuffer over I2C.
+
+- **Edit the `.asm` files directly.** Both the PlatformIO build and the simulator re-embed them
+  automatically. Every file in `asm/` is included, and they share one label namespace. The
+  embedded copy is compacted to save flash: comments and indentation are dropped (line numbers
+  are kept, so errors still point at the right line) and generated `.byte 0x..` tables are packed
+  into the assembler's `.hex` form. That takes the embedded program from about 149 KB to 40 KB.
+- **Syntax:** MARS-style syntax. Routines use the O32 convention (args in `$a0-$a3`, then
+  `16($sp)`...; result in `$v0`; return with `jr $ra`), so each one can also be stepped through
+  in MARS. Each file's header lists the `.eqv` constants to paste in first; the firmware generates
+  those constants from `config.h`.
+- **Emulator limits:** integer instructions only, no branch delay slots (same as MARS's default),
+  no syscalls. Bad memory accesses, overflow traps and runaway loops are caught and logged as
+  `[mips] ... faulted` instead of crashing. The full list of supported instructions,
+  pseudo-instructions and directives is in `src/mips_asm.h`.
+- **Errors:** an assembly error is logged at boot as `[mips] assembly failed: gfx.asm:42: ...`.
+  The simulator and `make test` show the same error without flashing anything.
+
+## Simulator (no hardware needed)
+
+`sim/` builds the real firmware for your desktop: the UI, storage, RF logic, the MIPS assembler
+and emulator, and all the `.asm` code. Only the hardware drivers are replaced with fakes. The OLED
+appears in a window. It needs a C++17 compiler and SDL2 (`brew install sdl2`, or
+`apt install libsdl2-dev`).
+
+```sh
+cd sim
+make run     # build and open the window
+make test    # assembler/emulator tests; the MIPS code vs the original C++ and Adafruit GFX
+```
+
+| Key | Does |
+|---|---|
+| Up / Down (or Left / Right, mouse wheel) | rotate the encoder |
+| Enter / Space | press the encoder |
+| R / T | Receive / Transmit buttons |
+| 1 | an NEC IR remote is pressed (while recording IR) |
+| (Wi-Fi) | the clock menu's Wi-Fi scan finds made-up networks; secured ones accept any password of 8+ characters, and "NTP" is your computer's clock |
+| 2 | another device sends a framed RF test packet (RF receive, Packet Mode) |
+| 3 | a fixed-code OOK remote is pressed (RF receive, Raw OOK Mode) |
+| 4 | an OOK noise burst arrives (should be rejected) |
+| S | save `screenshot.bmp` |
+| F | toggle fullscreen (`./flipper_sim --fullscreen` starts that way) |
+| Esc | leave fullscreen, then quit |
+
+The scanner sees fake transmitters at 315, 433.92, 868.35 and 915 MHz. Settings and the clock
+are saved to `sim/sim_flash.bin` (stand-in for flash). Serial output goes to the terminal.
+
+`SIM_SPEED=0.5 make run` runs simulated time at half speed (e.g. to watch the boot animation).
+
+Headless mode replays keys and saves the final screen, which is handy for scripted checks
+(`--frames dir/f_` also saves every frame, e.g. to inspect the boot animation):
+`./flipper_sim --keys "dpdpdp3" --shot out.bmp` (letters: `u d p r t 1 2 3 4`, and `w` waits
+0.5 s).
+
+## Using it
+
+The full walkthrough is in **[USAGE.md](USAGE.md)**. In short:
+
+- The home screen (`MIMIC MK1`, a watch face with a large clock) offers the **IR** and **RF**
+  tools and the **gear** (clock menu: stopwatch, timer, set time, time zone, Wi-Fi time sync). Rotate the encoder to move,
+  press to select. Lists scroll.
+- **IR Tools:** five slots plus `+ New Recording`. Record a remote's signal, save it, and replay it.
+- **RF Tools:** Frequency Scanner, Receive / Record (Packet or Raw OOK), Saved Signals, Transmit
+  and RF Settings.
+- The **Receive button** starts receiving in the current mode, and the **Transmit button** replays
+  the highlighted recording.
+- IR and RF each keep five slots, first in first out, and the two are completely separate.
+  Recordings are kept in RAM only. RF settings are saved to flash.
+
+### What can be replayed
+
+- **Re-encoded from the decoded values:** NEC, NEC2, ONKYO, Apple, Samsung (incl. Samsung-LG),
+  Sony (12/15/20-bit, sent 3 times), LG, JVC, Panasonic, Kaseikyo variants, Sharp, Denon, RC5
+  and RC6.
+- **Raw pulse replay:** anything else, including remotes the library cannot name, air-conditioner
+  remotes and Samsung48. The signal is saved as `RAW` and sent back using the recorded timings.
+  If you would rather always use raw replay, set `IR_TX_FORCE_RAW = true` in `src/config.h`.
+
+Limits worth knowing: the carrier frequency cannot be measured by the receiver, so replay uses
+each protocol's standard (38 kHz, Sony 40 kHz, RC5/RC6 36 kHz). The receiver also records pulse
+lengths in 50 microsecond steps and clips gaps over about 12 ms, so very long gaps in some
+air-conditioner remotes will not replay exactly. Devices that need a rolling code cannot be
+cloned this way. "Works on any device" is the goal, not a guarantee.
+
+If a device ignores a replayed command, try `IR_TX_REPEATS = 1` in `src/config.h`.
+
+## RF mode (CC1101)
+
+RadioLib drives the CC1101. **Confirm your module's band before powering it or transmitting.**
+The CC1101 chip tunes three ranges, but a given module (antenna and matching network) is built
+for one of them and will not perform equally across all three. Only use frequencies and power
+levels permitted where you are, with equipment you are authorised to test.
+
+### Bands and frequency
+
+| Band | Range | Presets |
+|---|---|---|
+| Low | 300-348 MHz | 315.00 |
+| Medium | 387-464 MHz | 433.92 |
+| High | 779-928 MHz | 868.00, 915.00 |
+
+RF Settings > Freq opens **RF FREQUENCY** (Low / Medium / High). Picking a band opens its presets
+plus **Adjust frequency**. In the adjust editor the encoder changes the frequency inside the
+band: 0.01 MHz per click, and spinning faster takes bigger steps (0.1 and 0.5 MHz).
+
+### Transmit limits
+
+Receiving and scanning work in all three bands. **Transmitting is restricted** by
+`RF_TX_ENABLE_LOW / MEDIUM / HIGH` and the frequency windows in `src/config.h`, plus a power
+cap (`RF_TX_POWER_MAX_DBM`, default 0 dBm). By default only the Medium band window
+(433.05-434.79 MHz) is enabled. Enable another band only after verifying your module covers it
+and your local rules allow it. A blocked send shows `TX BLOCKED` with the reason on the OLED.
+These defaults are not legal advice.
+
+### Frequency Scanner
+
+Sweeps the band selected in RF Settings, hopping in `RF_SCAN_STEP_MHZ` steps with
+`RF_SCAN_DWELL_MS` dwell, without blocking the UI. It shows the current frequency, RSSI in dBm,
+a live strength bar, sweep progress and the strongest frequency found. **Press** to stop: the
+**Use** button adopts the peak as your working frequency. The **Receive button** restarts and
+clears the peak.
+
+A scan measures signal **energy only**. A strong reading means something is transmitting there,
+not that it can be received or decoded, and the screen says so ("Activity: not decoded").
+
+### Receive / Record
+
+- **Packet Mode:** receives digital packets that match the configured radio parameters (sync
+  word 0xD391, CRC, variable length up to 60 bytes). Shows frequency, modulation, length and RSSI;
+  the serial log prints the bytes, RSSI and LQI.
+- **Raw OOK Mode:** records the demodulated pulse timings (mark/space, microseconds) from simple
+  on/off-keyed transmitters such as basic fixed-code remotes. A capture ends after 30 ms of
+  silence; short or glitchy captures are rejected as noise. Shows frequency, RSSI and pulse count.
+
+Either result can be saved to one of the five RF slots. A recording stores its frequency,
+modulation, data rate, payload or pulses, RSSI, timestamp and a sequence number.
+
+### Transmit
+
+Replays a saved recording with the settings it was captured with: packets are sent as a packet,
+raw captures are replayed pulse for pulse (a raw replay runs for the length of the pulse train,
+capped at 1.5 s, while the UI waits). The test beacon (a framed packet) is the first thing to
+send when bench testing.
+
+**What this does not do:** it does not decode arbitrary RF protocols, and it cannot replay
+rolling-code or encrypted remotes (car keys, many garage doors): replaying their old codes will
+not work. Raw OOK covers only simple fixed-code on/off-keyed transmitters, and Packet Mode only
+hears transmitters that use compatible radio settings.
+
+### RF Settings (saved to flash)
+
+Frequency band and exact frequency, modulation (OOK or 2-FSK), data rate, receiver bandwidth and
+transmit power (up to the configured cap). Changes apply live in the editor and are saved when
+you press Done.
+
+### Packet format and bench testing
+
+`src/rf_codec.h` defines a small framed format (magic, version, type, sequence, length, payload,
+checksum) used for test traffic between two of these devices. Packets that do not parse as that
+format are still recorded and replayed as raw bytes. To bench test, use RF Tools > Transmit >
+**Test beacon** on one unit and Receive / Record (Packet Mode) on a second compatible radio.
+
+**No CC1101 fitted:** the firmware logs it and keeps working. RF screens show
+"CC1101 not found" and IR Tools is unaffected.
+
+## Code layout
+
+```
+src/
+  main.cpp            setup/loop wiring
+  config.h            pins and constants
+  display.*           screen layouts (lists, detail, status); pixels drawn by asm/gfx.asm
+  controls.*          rotary encoder (interrupt-driven) and debounced buttons
+  ui.*                screen state machine (main menu, IR and RF flows)
+  ir_signal.h         IrSignal data structure (library-independent)
+  ir_receiver.*       IR capture/decode        <- MIPS replacement candidate
+  ir_transmitter.*    IR replay/encode         <- MIPS replacement candidate
+  signal_store.*      IR slot storage (RAM, FIFO)
+  rf_types.h          RF data structures (no RadioLib types)
+  rf_settings.*       bands, presets, persistent RF settings (flash), TX permission rules
+  rf_radio.*          CC1101 hardware driver (RadioLib), the only file that touches the chip
+  rf_scanner.*        frequency scanner (RSSI sweep state machine)
+  rf_receiver.*       RF capture: Packet and Raw OOK modes
+  rf_transmitter.*    RF replay (packet and raw OOK) and test beacon
+  rf_codec.*          RF packet format encode/decode -> asm/rf_codec.asm
+  rf_pulse.*          raw pulse-train building and noise rejection -> asm/rf_pulse.asm
+  rf_storage.*        RF slot storage (RAM, FIFO), independent of IR storage
+  mips_asm.*          MIPS32 assembler (asm text -> machine code)
+  mips_vm.*           MIPS32 emulator + call glue (put/reserve/call/get)
+  mips_program.h      builds the program source: generated .eqv constants + asm/*.asm
+  mips_program_gen.h  GENERATED from asm/*.asm by tools/embed_asm.py (not committed)
+  mips_gfx.*          C++ front end for asm/gfx.asm
+  net_time.*          Wi-Fi scan/join, NTP time sync, time zones (Wi-Fi is off except while syncing)
+  chrono.*            stopwatch and countdown timer (run in the background)
+asm/                  the MIPS32 assembly (see above)
+tools/embed_asm.py    embeds asm/*.asm into the build
+sim/                  desktop simulator and tests
+```
+
+`rf_codec.h`, `rf_pulse.h` and the drawing in `display.cpp` are implemented in MIPS assembly.
+`ir_receiver.h` and `ir_transmitter.h` are still the IRremote library: they are the remaining
+seams where MIPS code could plug in. Only `ir_receiver.cpp` includes the IRremote implementation (`IRremote.hpp`); the
+transmitter uses the declarations only.
+
+## Serial debug output
+
+The monitor prints tagged lines: `[boot]`, `[oled]`, `[ctrl]`, `[ui]`, `[ir]` (protocol, address,
+command, raw data, repeat/overflow flags and every raw timing), `[tx]` and `[rf]` (radio init,
+packets, raw pulse timings, RSSI, LQI, send results), `[scan]` (band, peaks) and `[cfg]`
+(settings load and save).
+
+## Troubleshooting uploads
+
+- `Failed to connect ... No serial data received`: hold **BOOT**, tap **EN**, keep holding BOOT
+  and start the upload. Boards with a CP2102 chip often have no auto-reset circuit.
+- If the board does not appear at all (`ls /dev/ttyUSB*` is empty), the cable is usually
+  charge-only. Use a known data cable and plug it straight into the PC.
+- Unplug anything connected to GPIO0, 2, 12 or 15 while flashing.
+- Nothing on the OLED: check SDA/SCL, 3V3 power and the serial log for `[oled]` messages.
+
+---
+
 # FIELD / 03 — OLED watch
 
 Current design review: **78 × 50 × 18 mm case**, white-on-black OLED, four buttons and a 22 mm cloth wrap strap. Dimensions exclude the button projections, strap guides and fabric. These images come from the actual Fusion assembly.
